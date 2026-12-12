@@ -1,0 +1,455 @@
+# euthymia
+
+spec v0, captured 2026-12-12 ~03:31 cst from the design riff in the side
+chat "Designing a touch-first mobile DAW"
+(557091b6-80c2-43ae-b889-02e6e2da6eee), 02:15-03:30 cst, on oz's word:
+"capture the design so far as a spec."
+
+status: design capture. no implementation was authorized or started in the
+riff. attributions matter throughout: oz's decisions are marked as his,
+tacitus's proposals are marked as proposals, and open questions stay open
+until oz closes them. where the riff reached agreement, that is said
+plainly; where tacitus proposed and oz moved on without adopting, the
+proposal is not promoted to a decision here.
+
+## 1. the name and the thesis
+
+the world is euthymia. (oz, 03:29; first said eudaimonia, then "or better
+yet, euthymia.")
+
+oz's meaning (03:30): euthymia is supposed to be the human default affect,
+and to oz that default should be curiosity and intrigue.
+
+tacitus's gloss, offered in the riff and not separately ratified: euthymia
+here is not calm, and not the clinical flat line of stable mood. it is an
+orientation — the baseline underneath everything piled on it is that the
+world is interesting and you are built to notice. overwhelm, shame at not
+knowing, and productivity pressure are weather obscuring the default, not
+the default itself. the design test that falls out of it: does a choice
+return the person to curiosity and intrigue, or does it tax them? mystery
+is "i have a theory and it's weird." confusion is "i have no theory and
+it's my fault." the system keeps users in the first and out of the second.
+
+open: whether euthymia names the world only, or the whole thing — product,
+box, and world sharing one name. (asked 03:29, unanswered when the riff
+moved to meaning.)
+
+## 2. the thing in one sentence
+
+a mobile-first, touch-first, multimodal DAW presented as a game with a
+story — you were wandering around one day in euthymia and found a box full
+of peculiar gadgets, and started experimenting with them — built around
+play rather than production, with the goal that rigorous and professional
+production is not only possible but feasible. (oz, 02:15-02:41, assembled)
+
+separate from Trackist, which already exists. (oz, 02:15.) tacitus's
+framing: Trackist is a tracker taught to survive a phone; euthymia's
+composition model is shaped by thumbs from the start.
+
+## 3. origin: the Audiotool wound
+
+the framing reference is Audiotool specifically. (oz, 02:32.) oz used it
+back in the day and often got overwhelmed by it; it felt difficult to make
+anything reasonably appreciable because it was a different paradigm than he
+was used to — more the paradigm of synths in actual physical space, where
+you need an actual step sequencer as a discrete unit if you want any notion
+of a sequence.
+
+oz's stress (02:29): the DAW aspect matters. modular environments, while
+amazingly fun, are often difficult to figure out how to actually sequence
+a track in, so maintaining timeline/sequencer vocabulary would be helpful,
+for oz at least. but it definitely has patchbay feeling all over it.
+
+tacitus's diagnosis, proposed in the riff: Audiotool simulates a physical
+studio — devices exist in space and time must be built; a DAW gives time
+for free and devices serve it. the design statement proposed: Audiotool's
+devices, with the ground inverted. keep toys with character, front panels,
+patchbay feeling, instruments as shareable objects. discard blank canvas,
+spatial hunting, cable spaghetti as the price of admission, and sequencing
+as just another unit. defaults do the wiring: add a synth gadget and it is
+already on a track, clocked, audible, and sequenceable; the patchbay is
+where you make it strange, never where you make it merely work. sequencing
+is ground, not a device: remove every toy and the song still plays.
+
+"reasonably appreciable" (oz's phrase) is a design bar: a thing you would
+play for someone without apologizing first, reachable in minutes.
+
+## 4. strata: mobile creates songs, desktop creates instruments
+
+the compute/authoring split is by stratum. (oz, 02:55; stratum framing
+confirmed by oz, 02:56.)
+
+- audio DSP authoring is more for desktop users, who compile DSP to a form
+  usable on mobile devices with less processor intensity. (oz, 02:55.)
+- mobile devices will mostly be consumers of shader and DSP outputs, and
+  production will ride on desktop environments, or desktop view on mobile.
+  (oz, 02:55.)
+- tacitus's sharpening, consistent with oz's confirmation of the stratum
+  framing: mobile consumes compiled units, not finished music. desktop
+  creates instruments (Faust DSP, shaders, program layer, DSL, detailed
+  timeline, mixing); mobile creates songs (sequencing, XY performance,
+  sampler capture, scene triggering, timeline capture, patching compiled
+  gadgets into new combinations, field notes). the seal is on gadget
+  insides, not on gadget combinations; mobile patching into genuinely new
+  configurations is play and is allowed.
+- desktop view on mobile is an escape hatch / pressure valve, not the
+  primary design. (tacitus proposal.)
+- compiled gadget packages and a quality ladder — full quality, mobile
+  quality (fewer voices, lower oversampling, reduced shader precision and
+  resolution), frozen stems for too-heavy gadgets — are tacitus proposals,
+  not yet oz decisions. the underlying point stands from oz's split:
+  feasibility is a property of the ecosystem and the round trip
+  (jam on mobile, produce on desktop, compiled result back to mobile to
+  perform and share), not of each device equally.
+
+## 5. ground: timeline, sequencer vocabulary, patchbay
+
+- timeline/sequencer vocabulary is maintained. (oz, 02:29.)
+- patchbay feeling is all over it. (oz, 02:29.)
+- tacitus proposals: timeline as home base, toys as rooms, patchbay as
+  wiring closet; one toy full-screen on a phone with persistent minimal
+  substrate chrome so the user is never lost in the rack; a matrix
+  patchbay (sources by destinations, tap to connect, drag for depth)
+  instead of drawn cables on a phone, for audio and modulation routing
+  alike, because underneath both are signals. a matrix cell is a line of
+  DSL and a line of DSL is a lit cell.
+- open: home base form. linear timeline first with scenes as a launching
+  convenience, or scene/pattern grid first with the timeline as a recording
+  of scene performances to refine? tacitus proposed grid-first with
+  timeline capture (production as the fossil record of play) and flagged
+  that oz's timeline-vocabulary stress might mean timeline-first is the
+  honest answer for the person actually using it. unanswered.
+
+## 6. toys
+
+input model (oz, 02:17): different "toys" for input, a toy being a
+purpose-built UI for a specific task.
+
+first toys imagined by oz:
+
+- something similar to a Korg KP3 (02:17). the draw is the adaptability of
+  the XY grid to many different things, plus the sampler aspect: a control
+  surface for manipulating sound in unique and strange ways. (oz, 02:23.)
+- one like the Nanoloop view built into Trackist. (oz, 02:17.)
+- at least one toy that is a synthesis engine that can generate sounds or
+  act as a sound source for the other toys; probably several such toys.
+  (oz, 02:23.)
+- toys specifically visual in nature, for producing visuals:
+  audio-reactive visuals, programmatic visuals encoded in a toy interface.
+  (oz, 02:53.)
+- a free-form notepad gadget (see section 11). (oz, 02:48.)
+
+toy taxonomy and contract are tacitus proposals, refined against oz's
+decisions:
+
+- toys are devices in a routing graph, not only editors: sources,
+  processors, sequencers, controllers, recorders, translators between
+  modalities. every toy instance has ports (audio, note/event, control,
+  visual) and is pointed at substrate objects.
+- a toy declares its target, what substrate objects it reads and writes,
+  its gesture vocabulary, its capture rule, its DSL face, and which
+  parameters the program layer can bind to. toys that invent private data
+  models fragment the system; the contract exists to prevent that.
+- temporal intent is part of the contract (see section 7).
+
+open: the founding gadget set. tacitus proposed a ruthless four-to-five
+that prove the full loop end to end (play, sequence, capture, arrange,
+document, export); oz has not picked the set. candidates named in the
+riff: nanoloop sequencer, XY/KP3 manipulator-sampler, one synth engine,
+one visual toy, notepad, and a scene/mixer capture toy.
+
+## 7. temporal intent: editorial vs performative toys
+
+oz (02:56): visuals should be sequencable. some toys are just
+performative by nature; you can record with them, but they aren't intended
+to be that.
+
+tacitus's taxonomy built on that:
+
+- editorial toys place things in time: nanoloop sequencer, timeline,
+  visual sequencer. clips, steps, scenes, arrangement.
+- performative toys exist in the moment: XY grid, feedback patches,
+  visual performance surfaces. ephemeral by default, unquantized, no clip
+  obligation, no save prompts. recording is possible, not the purpose.
+- source/processor/translator toys make and mangle material.
+- the notepad is the meta-toy, pointed at all the others.
+- capture for performative toys should be retrospective (tacitus
+  proposal): an always-on ring buffer of recent audio, visual, and input
+  events, rescued after the fact with a "that was good" gesture, so
+  performing never requires arming recording in advance.
+- capture law (tacitus proposal, revised by oz's performative point):
+  everything a toy does edits the score, records into the score, or is
+  explicitly ephemeral — and for performative toys, ephemeral is the
+  intended mode, with capture as rescue.
+
+## 8. substrate: signals, graph, multimodality
+
+extracted from DAW-as-an-API (oz, 02:29: extract the solid ideas from that
+project into this). the extraction list below is tacitus's proposal for
+which ideas are solid; oz has not yet ratified item by item.
+
+- engine/interface split; no interface owns data. the toy rack, the
+  desktop DSL, and the timeline are clients/projections of one engine
+  state, potentially simultaneously.
+- everything is signals: notes, velocity, automation, modulation, XY
+  gestures are time series of control data; events vs curves is an
+  interpretation layer, not a signal type.
+- instrument vs effect is a role, not a type: driven, modulated, or fed
+  audio/visual. this is why a sampler can become a source and a sequencer
+  can drive anything.
+- layered clock: musical time, grid time, micro time; quantum explicit.
+- opinionated standard-DAW schema preloaded over an agnostic signal/graph
+  core. guardrails first; strangeness available underneath. this is the
+  direct answer to modular being hard to sequence in.
+- reversibility over prevention: transaction log, rewind, undo. play
+  requires breaking things safely.
+- reference vs embed for definitions: stock gadgets referenced by name and
+  pinned version; bespoke Faust/shader gadgets embed source as text so the
+  song carries its own instruments.
+- deliberately left behind (tacitus proposal): schema-free as the starting
+  point, federation, multi-client anarchy mode, TUI/CLI as headline skins,
+  server deployment as architecture. an API exists underneath as plumbing.
+
+multimodality (oz, 02:53): sound driving visuals driving sound should be
+possible; multimodal because "fun is never just one thing." visuals are
+sequencable (oz, 02:56).
+
+tacitus proposals on multimodality: port types audio/control/visual;
+translator gadgets (audio to visual analysis, visual to control extraction,
+visual to audio sonification, control to visual parameters, text to
+visual/audio); feedback loops between modalities need delay, damping, and
+limiters in both domains (gain limiting for ears, brightness/strobe
+limiting for brains and accessibility); existing engines get gadget faces
+rather than rebuilds — 343 engine reactivity, Gigglebitch effect layers,
+kinesys kinetic typography were named as candidates; audio has priority
+under phone thermal limits (visuals may drop frames, audio may not drop
+samples); visual tracks sit alongside audio tracks on the timeline, with
+export as audio-only, video, or interactive box state.
+
+## 9. DSL, program layer, Faust: three strata of language
+
+oz's decisions:
+
+- a DSL for expressing sequencing and related things, not the primary
+  interaction mechanism on mobile; primary in the desktop variant, since
+  touch-optimized controls do not benefit desktop and desktop has a full
+  keyboard. (oz, 02:15.)
+- mimic the Gigglebitch idea: the DSL is a representation of what is
+  visually present. (oz, 02:15.)
+- isomorphism, clarified (oz, 02:16): the DSL should be able to express
+  everything touch can express, and the DSL should also have a
+  computational/programmatic layer that is hard to capture with a touch
+  interface. the DSL is therefore a superset in expressiveness.
+- look into using something like Faust to compile DSP units on the fly at
+  some point for power users, so they can define their own synths.
+  (oz, 02:29.) per section 4, that authoring rides on desktop and the
+  compiled form is what mobile consumes. (oz, 02:55.)
+
+tacitus proposals built on those decisions:
+
+- name the shape honestly: an isomorphic core with a programmatic shell.
+  the score layer (tracks, clips, steps, notes, parameters, effects,
+  visual clips) is declarative and fully isomorphic between touch and text.
+  the program layer (variables, functions, generators, transformations,
+  conditionals, probability, pattern algebra) sits upstream and produces
+  or transforms score objects, the way a spreadsheet formula produces a
+  cell value.
+- touch handles generated material three ways: scrub exposed generator
+  parameters, override individual results as a delta layer that survives
+  regeneration, or freeze (bake to literal, severing the program link,
+  deliberately). generated material carries visible provenance.
+- touch edits the extension (instances); the DSL edits the intension
+  (rules). isomorphism holds at the instance level, which is the level the
+  phone lives at.
+- the program layer should be pure and deterministic: pattern in, pattern
+  out, seeded randomness, no side effects. dynamic behavior (probability,
+  every-Nth-cycle, LFOs) compiles down to visible, draggable attributes on
+  score objects rather than invisible runtime logic.
+- three languages, one per rate, not merged: score DSL at musical time,
+  program layer at control time, Faust at audio time; shader code is the
+  visual analogue of Faust. Faust UI primitives become gadget parameters,
+  automatically bindable, automatable, sequenceable, and DSL-addressable;
+  a power user writes DSP on desktop and the phone gains a playable toy.
+  guardrails: sandboxed compile, per-node CPU budget, limiter, source
+  embedded in the project.
+- the DSL is demoted on mobile, not hidden: view, share, and copy pattern
+  text are good mobile interactions; authoring is desktop work. on desktop
+  the visual pane remains as inspector/audition surface while text is
+  primary. source-to-step highlighting on desktop mirrors touch-to-text
+  feedback on mobile.
+
+open: what "computational" primarily means to oz — generation,
+abstraction/reuse, arrangement logic, live-coding, or some ranking of
+those. tacitus guessed generation plus abstraction; oz has not answered.
+
+## 10. XY pad recording semantics
+
+oz's decisions:
+
+- the XY grid should be controlling something else that is being recorded,
+  and the parameters the XY grid is controlling get recorded there, rather
+  than the positions of the XY grid. (oz, 02:57.)
+- write/touch/latch should be a mode toggle that is eventually discovered,
+  defaulting to touch. (oz, 02:59 and 03:24.)
+- there should be a notion of isomorphism between the XY pad and the
+  parameters it recorded: do not record XY activity, but record that the
+  source of the automation was the XY pad, so on playback it can visually
+  replay the parameter values on the XY pad. (oz, 02:59.)
+
+tacitus's elaboration: record the effect on the target, never the state of
+the controller; this generalizes to all performative controllers (drum
+pads record notes, scale pads record pitches). automation segments carry
+provenance metadata — source toy and a snapshot of the binding (which
+parameter was X, which was Y, ranges, curves) as it was at record time —
+without becoming a runtime dependency on the pad. playback inverts the
+binding to show a ghost point and trail on the pad; editorial edits to the
+automation move the ghost, because it displays current parameter state in
+pad coordinates rather than a historical finger. non-invertible bindings
+replay as closest position or normalized parameter space, honestly labeled.
+musical capture (parameter results into the score) and demonstration
+capture (finger positions into the notepad, section 11) are different
+recordings and must not be conflated. mode semantics: write replaces from
+the playhead, touch replaces only while held and springs back, latch
+replaces from first touch until the loop comes around. discovery is
+presentation, not permission: back panel and desktop view always have the
+toggle.
+
+## 11. story, sparse documentation, field guides
+
+oz's decisions:
+
+- opening/presentation: not a tutorial. present it as a game somehow, with
+  a story, and eventually the direction gives way to open-world
+  experimentation. his sketch: "you were wandering around one day and you
+  found a box full of these peculiar gadgets and so you started
+  experimenting with them..." (oz, 02:41.)
+- very sparse on actual documentation; instead encourage users to keep and
+  develop their own documentation as they go along. (oz, 02:48.)
+- one in-universe gadget could be a free-form notepad that allows recording
+  text and sound with anchors to specific gadgets or combinations of them,
+  so people can build their own field guides and publish them. (oz, 02:48.)
+- ideally people create an account with a username, and field guides look
+  like an actual e-publication under their username. (oz, 02:48.)
+- the protocol from our end is strictly just as provider, not as
+  documentation. people can read the source if they want; some people just
+  want to know how the magic trick works, and that is okay. the world
+  should be welcoming to both those who suspend disbelief and those who
+  explain it. (oz, 02:48.)
+- the notepad should also capture visual input, to document a configuration
+  visually or record a series of inputs. pixel capture is explicitly
+  allowed too. (oz, 02:49 and 02:53.)
+- field-guide demonstrations: watch and take it, both. (oz, 02:53.)
+
+tacitus proposals built on those decisions:
+
+- story as diegetic onboarding: each toy introduced by a need the previous
+  toy created (a sound that will not repeat motivates the sequencer; a
+  loop that vanishes motivates capture/timeline; gadgets that want to talk
+  motivate the patchbay). direction, not instruction. the strata map onto
+  the fiction: front panels are touch, patching is the matrix, the lid
+  inscription/manual is the DSL, instruction cards are the program layer,
+  unscrewing the casing is Faust/shader authoring.
+- the story must never lock the DAW: skip/dump-the-box-out always
+  available; story is presentation and invitation, not progression gating.
+  keep the story thin — opening arc and ambient discoveries, not an RPG —
+  so story scope does not eat DAW scope. returning users resume directly.
+- notepad capture friction near zero: one tap while playing auto-anchors to
+  context (gadget, combination, clip, moment, exact state), with voice
+  memo, captured sound, visual still, or input series attached. raw
+  private journal first; curated published edition second.
+- visual capture in three kinds: configuration stills (semantic state
+  re-rendered live, with author annotation drawn over it), input series
+  (timestamped event logs replayable as ghost-finger demonstrations —
+  scrub, slow down, step through, annotate, take over mid-gesture), and
+  free visual input (sketches, diagrams, photos). semantic capture is
+  preferred where possible; pixel capture is first-class where the author
+  means pixels. (pixel allowance is oz's; the three-kind split is
+  tacitus's.)
+- field-guide entries should be executable (tacitus proposal, with
+  watch-and-take as oz's decided demonstration behavior): an anchor loads
+  the actual gadget state or demonstration into the reader's box, playable
+  and forkable. guides are therefore testable — the gadgets arbitrate
+  truth, the provider does not — and a guide is also a preset/recipe pack.
+  guides may declare a stance (in-world, technical, recipe, theory) as a
+  spine label, not a hierarchy.
+- e-publication mechanics (tacitus proposals): title page, chapters,
+  editions with old editions persisting, forks and citations with credit,
+  gadget version pinning so old guides load the state they meant, export
+  as epub/html/markdown plus audio. provider protocol deliberately boring:
+  identity, publish, fork, cite, export.
+- sparse documentation has a floor, and the floor is not diegetic: safety,
+  export, accounts, accessibility, exact parameter names, and developer
+  documentation in the source are provided completely, outside the fiction.
+  the rule is no canon, not no documentation. code documentation remains
+  first-class per standing practice.
+- legibility constraint: sparse docs plus community guides only work if
+  gadgets are legible through play — observable behavior, visible state,
+  cause and effect close in time. a gadget you cannot form a theory about
+  is a bug, not a mystery.
+
+open: publishing/discovery/moderation model (public by default with
+reporting vs link/invite-only until there is a community), account model,
+and how guides are discovered in-world without becoming a feed. tacitus
+proposed public links with opt-in in-box discovery; oz has not decided.
+
+## 12. professional feasibility
+
+oz's goal (02:23): built around play rather than production, with rigorous
+and professional production not only possible but feasible.
+
+tacitus's formulation: professional means no dead ends, not feature parity
+with a desktop DAW. a jam can always become a song without leaving the
+system. precision lives underneath the playful surface (flip the toy over:
+back panel with exact values), alongside undo, naming, gain staging and
+metering, export to wav/midi/stems/video, and reproducibility via seeds.
+play-first defaults are musical: scale lock, tempo sync, quantization, a
+limiter so experimentation is not punished, sound within seconds of
+opening. rigor is reachable by gesture, never required up front, and never
+behind a separate pro mode. per section 4, feasibility is a property of
+the mobile/desktop ecosystem and its round trip.
+
+## 13. open questions
+
+- does euthymia name the world only, or product, box, and world together?
+  what are the box and the gadgets called in-universe?
+- founding gadget set: which four or five prove play, sequence, capture,
+  arrange, document, and export end to end?
+- home base: linear timeline first, or scene/pattern grid first with
+  timeline capture?
+- computational layer emphasis: generation, abstraction/reuse, arrangement
+  logic, live-coding — in what ranking?
+- first sixty seconds in detail: what is on screen, what is already
+  making sound, what does the first thumb do? (tacitus sketched a
+  blinking gadget, XY tone, ticking sequencer gadget, compartment opening;
+  oz has not ratified the sketch.)
+- publishing, discovery, moderation, and account model for field guides.
+- which visual toy founds the visual modality, and what visual arrangement
+  looks like on a phone timeline.
+- implementation slice, platform, and repository/deployment shape. nothing
+  is authorized to build yet; this spec is the capture oz asked for.
+
+## 14. provenance
+
+design riff 2026-12-12 02:15-03:30 cst in the side chat "Designing a
+touch-first mobile DAW" (557091b6-80c2-43ae-b889-02e6e2da6eee). oz's
+contributions include the mobile touch-first DAW separate from Trackist,
+the DSL and its desktop primacy, isomorphism with a computational layer,
+toys as purpose-built UIs, the KP3/XY and Nanoloop first toys, synth
+toys as sound sources, the Audiotool framing and his overwhelm with its
+paradigm, the DAW-aspect stress with patchbay feeling, Faust for power
+users, extracting DAW-as-an-API ideas, game/story presentation with the
+found box, sparse documentation with notepad field guides as e-publications
+under usernames, provider-not-documentation protocol, visual and pixel
+capture, multimodality and sequencable visuals, performative toys,
+watch-and-take demonstrations, the desktop/mobile stratum split, XY
+parameter recording with provenance and visual replay, write/touch/latch
+as a discovered toggle defaulting to touch, and the name euthymia with its
+meaning: the human default affect should be curiosity and intrigue.
+
+tacitus's contributions, marked as proposals where oz did not adopt them,
+include the isomorphic-core/programmatic-shell architecture, override and
+freeze handling, the toy contract and taxonomy, XY space types, timeline
+home base and matrix patchbay, the DAW-as-an-API extraction list, the
+three-language strata, story-never-locks and thin-story guardrails,
+executable field-guide anchors and e-publication mechanics, retrospective
+capture, the quality ladder, and the euthymia design test.
