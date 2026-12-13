@@ -16,6 +16,11 @@ performance, the computational layer ranked, and the first-sixty-seconds
 sketch approved. the visual toy's equality and identity were the open
 question on the table when this amendment was captured.
 
+amended again 2026-12-13 ~14:07 cst: oz answered the visual toy question
+with "both" — equal compositional material and performance accompaniment —
+and decided field-guide publishing is public under username, with a
+community board for microsocial updates as the discovery surface.
+
 status: design capture. no implementation was authorized or started in the
 riff. attributions matter throughout: oz's decisions are marked as his,
 tacitus's proposals are marked as proposals, and open questions stay open
@@ -292,7 +297,13 @@ which ideas are solid; oz has not yet ratified item by item.
 
 multimodality (oz, 02:53): sound driving visuals driving sound should be
 possible; multimodal because "fun is never just one thing." visuals are
-sequencable (oz, 02:56).
+sequencable (oz, 02:56). asked whether visuals are equal compositional
+material (clips in the scene grid, launched with scenes, captured into the
+timeline) or performance accompaniment generated from the music, oz
+answered: both (2026-12-13 13:02 cst). tacitus's gloss, not separately
+ratified: a visual clip has two modes, authored and accompanying, mode as
+a property of the clip, with an accompanying visual fossilizable into an
+authored clip the way a performative gesture fossilizes into automation.
 
 tacitus proposals on multimodality: port types audio/control/visual;
 translator gadgets (audio to visual analysis, visual to control extraction,
@@ -428,6 +439,15 @@ oz's decisions:
   visually or record a series of inputs. pixel capture is explicitly
   allowed too. (oz, 02:49 and 02:53.)
 - field-guide demonstrations: watch and take it, both. (oz, 02:53.)
+- publishing is public, under username (oz, 2026-12-13 14:07 cst), plus a
+  community board where people post little microsocial updates of no more
+  than ~250 characters: brief musings, or a link to one of their entries
+  in a short format like @username/entry with some context. discovery is
+  a social phenomenon from a central place, user generated, not a feed.
+  (oz, same message.) tacitus's pushback, recorded as proposal: what keeps
+  a board from rotting into a feed is finitude and no metrics — no likes,
+  no follower counts, no ranking; notes age off or are taken down by their
+  authors.
 
 first sixty seconds, tacitus's sketch approved by oz (2026-12-13 02:26,
 "good"): you're wandering, screen mostly world, your two brought tools
@@ -491,10 +511,9 @@ tacitus proposals built on those decisions:
   cause and effect close in time. a gadget you cannot form a theory about
   is a bug, not a mystery.
 
-open: publishing/discovery/moderation model (public by default with
-reporting vs link/invite-only until there is a community), account model,
-and how guides are discovered in-world without becoming a feed. tacitus
-proposed public links with opt-in in-box discovery; oz has not decided.
+decided 2026-12-13: publishing is public under username, discovery via
+the community board (see oz's decisions above). still open: moderation
+and account model, and the board's exact finitude mechanics.
 
 ## 12. professional feasibility
 
@@ -518,18 +537,16 @@ the mobile/desktop ecosystem and its round trip.
   explicitly deferred by oz (20:14): decide later, not a real blocker.
   settled meanwhile: the box is just the box (oz, 20:13). still open:
   gadgets vs toys as the in-world/design terminology.
-- publishing, discovery, moderation, and account model for field guides.
-- the visual toy, two halves. equality: are visuals equal compositional
-  material — visual clips in the scene grid beside audio clips, launched
-  with scenes, captured into the timeline, exported as video or
-  interactive box state — or performance accompaniment generated from the
-  music? oz has decided visuals are sequencable and sound-visual-sound
-  feedback should be possible (02:53, 02:56); the equality question is
-  the strong reading of that, and it is open. tacitus leans strong, with
-  the thermal rule from section 8: equality of status, inequality of
-  resource claim. identity: 343 engine guts wearing a new gadget face
-  (tacitus's lean — gadgets in the box don't carry résumés), or a new
-  peculiar object that merely shares the guts?
+- moderation and account model for field guides and the community board.
+  publishing (public under username) and discovery (the board) are decided
+  (oz, 2026-12-13 14:07 cst).
+- the visual toy's identity. equality is decided: both equal compositional
+  material and performance accompaniment (oz, 2026-12-13 13:02 cst), with
+  the thermal rule from section 8 standing as tacitus's proposal: equality
+  of status, inequality of resource claim. identity still open: 343 engine
+  guts wearing a new gadget face (tacitus's lean — gadgets in the box
+  don't carry résumés), or a new peculiar object that merely shares the
+  guts?
 - implementation slice, platform, and repository/deployment shape. nothing
   is authorized to build yet; this spec is the capture oz asked for.
 
@@ -569,6 +586,14 @@ performance as home base; ranked the computational layer generation,
 live-coding, abstraction, arrangement; and approved the
 first-sixty-seconds sketch. the visual toy's equality and identity were
 opened next and were still open when this amendment was captured.
+
+afternoon amendment (2026-12-13 13:02-14:07 cst, same side chat): oz
+answered the visual equality question "both" — equal material and
+accompaniment — and decided field-guide publishing is public under
+username with a community board of ~250-character microsocial updates
+(@username/entry links with context) as the user-generated, non-feed
+discovery surface. implementation slice was opened next and is still
+open.
 
 tacitus's contributions, marked as proposals where oz did not adopt them,
 include the isomorphic-core/programmatic-shell architecture, override and
