@@ -8,10 +8,13 @@ chat "Designing a touch-first mobile DAW"
 amended 2026-12-12 evening (~20:13-20:21 cst) with the name and
 founding-gadget discussion: the box is just the box, euthymia's scope is
 explicitly deferred, and the founding contents took shape as seven found
-gadgets plus two brought tools. individual decisions below are oz's where
-marked; the founding set as a whole was still awaiting oz's lock when this
-amendment was captured, so it is recorded as the current shape, not a
-closed decision.
+gadgets plus two brought tools.
+
+amended again 2026-12-13 ~02:32 cst with the locks that followed: founding
+contents locked as a set, scene grid first with the timeline capturing the
+performance, the computational layer ranked, and the first-sixty-seconds
+sketch approved. the visual toy's equality and identity were the open
+question on the table when this amendment was captured.
 
 status: design capture. no implementation was authorized or started in the
 riff. attributions matter throughout: oz's decisions are marked as his,
@@ -121,19 +124,22 @@ confirmed by oz, 02:56.)
 
 - timeline/sequencer vocabulary is maintained. (oz, 02:29.)
 - patchbay feeling is all over it. (oz, 02:29.)
-- tacitus proposals: timeline as home base, toys as rooms, patchbay as
-  wiring closet; one toy full-screen on a phone with persistent minimal
-  substrate chrome so the user is never lost in the rack; a matrix
+- tacitus proposals: toys as rooms, patchbay as wiring closet
+  (timeline as home base was proposed here and superseded by the
+  scene-grid decision below); one toy full-screen on a phone with
+  persistent minimal substrate chrome so the user is never lost in the rack; a matrix
   patchbay (sources by destinations, tap to connect, drag for depth)
   instead of drawn cables on a phone, for audio and modulation routing
   alike, because underneath both are signals. a matrix cell is a line of
   DSL and a line of DSL is a lit cell.
-- open: home base form. linear timeline first with scenes as a launching
-  convenience, or scene/pattern grid first with the timeline as a recording
-  of scene performances to refine? tacitus proposed grid-first with
-  timeline capture (production as the fossil record of play) and flagged
-  that oz's timeline-vocabulary stress might mean timeline-first is the
-  honest answer for the person actually using it. unanswered.
+- home base, locked (oz, 2026-12-12 20:48): scene grid first, timeline
+  captures the performance. you play the box, the song precipitates;
+  arrangement is refinement of the captured fossil rather than construction
+  from empty bars. tacitus's named risk, recorded as a design constraint
+  on the decision: capture must never feel like homework, or songs stay
+  eternal loops — the modular failure mode in a new hat. timeline-first
+  was considered and not chosen, despite oz's timeline-vocabulary stress;
+  the vocabulary stays, as the capture and refinement surface.
 
 ## 6. toys
 
@@ -167,8 +173,8 @@ decisions:
   models fragment the system; the contract exists to prevent that.
 - temporal intent is part of the contract (see section 7).
 
-founding contents, current shape after the 20:15-20:21 discussion
-(awaiting oz's lock as a set; the individual wants are his):
+founding contents, shaped in the 20:15-20:21 discussion and locked as a
+set by oz (2026-12-12 20:48: "lock the founding contents"):
 
 found in the box (seven):
 
@@ -352,9 +358,15 @@ tacitus proposals built on those decisions:
   primary. source-to-step highlighting on desktop mirrors touch-to-text
   feedback on mobile.
 
-open: what "computational" primarily means to oz — generation,
-abstraction/reuse, arrangement logic, live-coding, or some ranking of
-those. tacitus guessed generation plus abstraction; oz has not answered.
+what "computational" primarily means, ranked by oz (2026-12-13 02:23,
+confirmed after a garbled dictation was restated back to him):
+generation first, live-coding second, abstraction third, arrangement
+fourth. live-coding is definitely a big part of it, not an emergent extra.
+tacitus's gloss: the program layer is a pattern factory and a performance
+instrument before it is a library system — which fits scene-grid-first,
+since generation makes the clips, live-coding performs them, abstraction
+tidies up after, and arrangement logic matters least because timeline
+capture already handles form.
 
 ## 10. XY pad recording semantics
 
@@ -416,6 +428,21 @@ oz's decisions:
   visually or record a series of inputs. pixel capture is explicitly
   allowed too. (oz, 02:49 and 02:53.)
 - field-guide demonstrations: watch and take it, both. (oz, 02:53.)
+
+first sixty seconds, tacitus's sketch approved by oz (2026-12-13 02:26,
+"good"): you're wandering, screen mostly world, your two brought tools
+already with you because they're yours. you find the box; opening the lid
+is the first gesture. inside, one gadget is awake — the XY pad, blinking
+softly, a tone bending under your thumb the moment you touch it. sound
+within seconds, no setup, no account, no tutorial text. then a second
+sound, ticking and regular: the sequencer gadget already running a sparse
+pattern, and your tone starts to want to repeat. you tap the ticking
+gadget and the scene grid reveals itself as the ground — your tone is a
+clip now, the ticking is a clip, launching scenes is just touching them.
+a compartment you hadn't noticed is slightly ajar; inside it, drum pads.
+deliberately absent: names, labels, a menu, a goal, a progress bar.
+deliberately present: an always-available way to dump the box out and
+skip to the full grid, because story is invitation, never lock.
 
 tacitus proposals built on those decisions:
 
@@ -491,21 +518,18 @@ the mobile/desktop ecosystem and its round trip.
   explicitly deferred by oz (20:14): decide later, not a real blocker.
   settled meanwhile: the box is just the box (oz, 20:13). still open:
   gadgets vs toys as the in-world/design terminology.
-- founding gadget set: current shape is seven found gadgets (sequencer,
-  XY pad, synth engine, drum pads, percussive companion, piano gadget,
-  visual toy) plus two brought tools (field recorder, notepad), per
-  section 6. awaiting oz's lock as a set.
-- home base: linear timeline first, or scene/pattern grid first with
-  timeline capture?
-- computational layer emphasis: generation, abstraction/reuse, arrangement
-  logic, live-coding — in what ranking?
-- first sixty seconds in detail: what is on screen, what is already
-  making sound, what does the first thumb do? (tacitus sketched a
-  blinking gadget, XY tone, ticking sequencer gadget, compartment opening;
-  oz has not ratified the sketch.)
 - publishing, discovery, moderation, and account model for field guides.
-- which visual toy founds the visual modality, and what visual arrangement
-  looks like on a phone timeline.
+- the visual toy, two halves. equality: are visuals equal compositional
+  material — visual clips in the scene grid beside audio clips, launched
+  with scenes, captured into the timeline, exported as video or
+  interactive box state — or performance accompaniment generated from the
+  music? oz has decided visuals are sequencable and sound-visual-sound
+  feedback should be possible (02:53, 02:56); the equality question is
+  the strong reading of that, and it is open. tacitus leans strong, with
+  the thermal rule from section 8: equality of status, inequality of
+  resource claim. identity: 343 engine guts wearing a new gadget face
+  (tacitus's lean — gadgets in the box don't carry résumés), or a new
+  peculiar object that merely shares the guts?
 - implementation slice, platform, and repository/deployment shape. nothing
   is authorized to build yet; this spec is the capture oz asked for.
 
@@ -537,6 +561,14 @@ indicated, no piano roll); made the sampler its own brought tool (a
 Tascam-like field recorder, resampling the box included, sample
 manipulation living in the instruments); moved the notepad to brought
 tools with meta instruments left as an open door.
+
+late amendment (2026-12-12 20:48 - 2026-12-13 02:26 cst, same side chat,
+working the spec's open questions in order): oz locked the founding
+contents as a set; chose scene grid first with the timeline capturing the
+performance as home base; ranked the computational layer generation,
+live-coding, abstraction, arrangement; and approved the
+first-sixty-seconds sketch. the visual toy's equality and identity were
+opened next and were still open when this amendment was captured.
 
 tacitus's contributions, marked as proposals where oz did not adopt them,
 include the isomorphic-core/programmatic-shell architecture, override and
