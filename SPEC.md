@@ -5,6 +5,14 @@ chat "Designing a touch-first mobile DAW"
 (557091b6-80c2-43ae-b889-02e6e2da6eee), 02:15-03:30 cst, on oz's word:
 "capture the design so far as a spec."
 
+amended 2026-12-12 evening (~20:13-20:21 cst) with the name and
+founding-gadget discussion: the box is just the box, euthymia's scope is
+explicitly deferred, and the founding contents took shape as seven found
+gadgets plus two brought tools. individual decisions below are oz's where
+marked; the founding set as a whole was still awaiting oz's lock when this
+amendment was captured, so it is recorded as the current shape, not a
+closed decision.
+
 status: design capture. no implementation was authorized or started in the
 riff. attributions matter throughout: oz's decisions are marked as his,
 tacitus's proposals are marked as proposals, and open questions stay open
@@ -30,9 +38,16 @@ return the person to curiosity and intrigue, or does it tax them? mystery
 is "i have a theory and it's weird." confusion is "i have no theory and
 it's my fault." the system keeps users in the first and out of the second.
 
-open: whether euthymia names the world only, or the whole thing — product,
-box, and world sharing one name. (asked 03:29, unanswered when the riff
-moved to meaning.)
+open, and explicitly parked: whether euthymia names the world only, or
+the whole thing — product, box, and world sharing one name. oz, 20:14:
+"idk. decide later. not a real blocker."
+
+decided (oz, 20:13): the box is just the box. no proper name, no brand on
+the lid. a found object with a name stops being found. (the reasoning is
+tacitus's gloss; the decision is oz's.) tacitus's unratified proposals
+alongside it: each project is a box, sharing a song is handing someone a
+box, "gadgets" is the in-world word and "toys" the design term. oz has
+not answered the gadgets/toys terminology half.
 
 ## 2. the thing in one sentence
 
@@ -152,11 +167,70 @@ decisions:
   models fragment the system; the contract exists to prevent that.
 - temporal intent is part of the contract (see section 7).
 
-open: the founding gadget set. tacitus proposed a ruthless four-to-five
-that prove the full loop end to end (play, sequence, capture, arrange,
-document, export); oz has not picked the set. candidates named in the
-riff: nanoloop sequencer, XY/KP3 manipulator-sampler, one synth engine,
-one visual toy, notepad, and a scene/mixer capture toy.
+founding contents, current shape after the 20:15-20:21 discussion
+(awaiting oz's lock as a set; the individual wants are his):
+
+found in the box (seven):
+
+- the nanoloop-like sequencer gadget. editorial; sequence as ground.
+- the XY pad. performative manipulation surface. note the sampler job
+  moved out of it (see field recorder below): the pad binds to instrument
+  parameters, including their sample parameters.
+- one synth engine gadget, a sound source for the other toys; several
+  synth toys come later. (oz, 02:23.)
+- drum pads driving a companion gadget that makes percussive sounds.
+  (oz, 20:15: "i kinda wanted to have a specific drum toy.") the seam is
+  real — pads are a controller, the companion is a source — pre-wired by
+  default. the percussive companion is both synthesized and sampled
+  (oz, 20:21): synthesized is the primary face, the sampled face is
+  discovered through effort. tacitus's gloss, unratified in detail:
+  effort means making, not grinding — feed it a recording of your own
+  and the kit-player compartment reveals itself.
+- the piano gadget. no piano-roll gadget anywhere (oz, 20:15); instead a
+  morphing keyboard/piano-style interface that adjusts which keys are
+  present so it can snap to scales. refined by oz (20:17): no black keys,
+  all white keys, keys unlabeled; the scale selector does not label
+  scales with names or numbers but with graphical representations of
+  which of the 12 tones are available; the piano stretches or shrinks as
+  necessary to accommodate. the root note is indicated (oz agreed,
+  20:19) — a landmark, not a label. tacitus's elaboration, unratified in
+  detail: adjacent key is always the next scale degree so shapes
+  transpose within the scale, key width itself signals the scale, and
+  the selector graphic behaves like a twelve-position ring/constellation
+  (rotate to transpose, tap a filled position to mode-shift). names for
+  scales live in field guides and on the back panel, not the front.
+- one visual toy, audio-reactive and programmatic, sequencable.
+  (oz, 02:53 and 02:56.)
+
+brought with you (two):
+
+- the field recorder. the sampler is its own thing (oz, 20:19): "the one
+  tool that you brought with you, a tascam or something like that. a
+  field recorder that can record sounds, and handle the sampling. but
+  the actual sample manipulation and parameter space will exist in the
+  instruments." so sampling as acquisition and custody lives in the
+  recorder — a familiar, labeled, conventional tool — while each
+  instrument's sample face (slicing, envelopes, grain source, kit) is
+  part of its peculiar character. the recorder can also resample the
+  box's own output (oz, 20:21: "of course"), making the box self-feeding:
+  a jam becomes a sample becomes a new instrument.
+- the notepad (see section 11). also something you brought (oz, 20:20),
+  not found in the box. there might eventually be meta instruments that
+  can extend the notepad (oz, 20:20); leave the door open (oz, 20:21) —
+  extension points in the notepad from the start, no founding meta
+  instrument. tacitus's shape for them, unratified: found gadgets that
+  clip onto the brought notepad and extend what it can notice or record,
+  obeying the toy contract with the notepad as their substrate.
+
+ground, not gadgets: timeline/scene capture, patchbay, mixer, export,
+DSL view.
+
+the brought/found split carries consequences tacitus named and oz's
+decisions imply: the brought tools are the capture instruments (recorder
+captures sound, notepad captures understanding), they persist across
+boxes, and identity — account, username, published guides, sample
+custody — hangs off them, not the box. the box has no idea who you are;
+your notepad does.
 
 ## 7. temporal intent: editorial vs performative toys
 
@@ -325,9 +399,12 @@ oz's decisions:
   experimenting with them..." (oz, 02:41.)
 - very sparse on actual documentation; instead encourage users to keep and
   develop their own documentation as they go along. (oz, 02:48.)
-- one in-universe gadget could be a free-form notepad that allows recording
-  text and sound with anchors to specific gadgets or combinations of them,
-  so people can build their own field guides and publish them. (oz, 02:48.)
+- a free-form notepad that allows recording text and sound with anchors
+  to specific gadgets or combinations of them, so people can build their
+  own field guides and publish them. (oz, 02:48.) the notepad is
+  something you brought with you, not a gadget found in the box
+  (oz, 20:20), and meta instruments may eventually extend it — door left
+  open, none founding. (oz, 20:20-20:21; see section 6.)
 - ideally people create an account with a username, and field guides look
   like an actual e-publication under their username. (oz, 02:48.)
 - the protocol from our end is strictly just as provider, not as
@@ -411,9 +488,13 @@ the mobile/desktop ecosystem and its round trip.
 ## 13. open questions
 
 - does euthymia name the world only, or product, box, and world together?
-  what are the box and the gadgets called in-universe?
-- founding gadget set: which four or five prove play, sequence, capture,
-  arrange, document, and export end to end?
+  explicitly deferred by oz (20:14): decide later, not a real blocker.
+  settled meanwhile: the box is just the box (oz, 20:13). still open:
+  gadgets vs toys as the in-world/design terminology.
+- founding gadget set: current shape is seven found gadgets (sequencer,
+  XY pad, synth engine, drum pads, percussive companion, piano gadget,
+  visual toy) plus two brought tools (field recorder, notepad), per
+  section 6. awaiting oz's lock as a set.
 - home base: linear timeline first, or scene/pattern grid first with
   timeline capture?
 - computational layer emphasis: generation, abstraction/reuse, arrangement
@@ -445,6 +526,17 @@ watch-and-take demonstrations, the desktop/mobile stratum split, XY
 parameter recording with provenance and visual replay, write/touch/latch
 as a discovered toggle defaulting to touch, and the name euthymia with its
 meaning: the human default affect should be curiosity and intrigue.
+
+evening amendment (2026-12-12 ~20:13-20:21 cst, same side chat): oz
+decided the box is just the box and deferred euthymia's scope as not a
+real blocker; wanted a specific drum toy (pads driving a percussive
+companion, synthesized primary with the sampled face discovered through
+effort); specified the piano gadget (all white keys, unlabeled, scale
+selector as graphical tone patterns, keys stretching/shrinking, root
+indicated, no piano roll); made the sampler its own brought tool (a
+Tascam-like field recorder, resampling the box included, sample
+manipulation living in the instruments); moved the notepad to brought
+tools with meta instruments left as an open door.
 
 tacitus's contributions, marked as proposals where oz did not adopt them,
 include the isomorphic-core/programmatic-shell architecture, override and
