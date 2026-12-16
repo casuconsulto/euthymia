@@ -2,7 +2,7 @@
   "bacchus": 1,
   "language": {
     "name": "euthymia",
-    "version": "0.1",
+    "version": "0.2",
     "fileExtensions": [
       ".euthymia"
     ],
@@ -231,6 +231,22 @@
           "accompanying"
         ],
         "open": false
+      },
+      {
+        "name": "voices",
+        "resolution": "namespaced",
+        "unknown": "warning",
+        "entries": [
+          "kick",
+          "snare",
+          "clap",
+          "hat",
+          "openhat",
+          "tom",
+          "rim",
+          "shaker"
+        ],
+        "open": false
       }
     ]
   },
@@ -309,6 +325,16 @@
       "name": "mode",
       "description": "visual clip mode: authored or accompanying",
       "usage": "clip glow mode accompanying gen prob density 0.4 steps 16"
+    },
+    {
+      "name": "voice",
+      "description": "percussive companion voice: parameter space and source face (synth primary, sample discovered through effort)",
+      "usage": "voice kick pitch 1 decay 0.8 tone 0.5 source synth"
+    },
+    {
+      "name": "hit",
+      "description": "a drum trigger recorded into a drum clip, with provenance",
+      "usage": "hit kick step 0 vel 1 source drum-pads"
     }
   ],
   "contexts": {
@@ -360,7 +386,7 @@
     "dryRun": "resolve"
   },
   "docs": {
-    "syntax": "one statement per line. tempo/meter/grid set project ground. scene starts a scene; track adds a track to it; clip adds a clip to the current track, as literal steps, gen <prim> <slot> <value>..., or use <def>. then chains transforms. override records a delta over generated material. param records parameter values with provenance. launch schedules scenes; launches capture into the timeline. the score layer is isomorphic with touch; the program layer (gen/then/def) is the superset touch cannot easily express."
+    "syntax": "one statement per line. tempo/meter/grid set project ground. scene starts a scene; track adds a track to it; clip adds a clip to the current track, as literal steps, gen <prim> <slot> <value>..., or use <def>. then chains transforms. override records a delta over generated material. param records parameter values with provenance. launch schedules scenes; launches capture into the timeline. the score layer is isomorphic with touch; the program layer (gen/then/def) is the superset touch cannot easily express. voice lines state the percussive companion (per-voice pitch/decay/tone, source synth or sample with the fed recording named). clip <name> drums holds hit lines: triggers with step, velocity, provenance."
   },
   "editor": {
     "scopeName": "source.euthymia",

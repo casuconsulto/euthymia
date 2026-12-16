@@ -71,7 +71,7 @@ test('4 hits record as triggers + provenance, never pad state; quantize toggle',
   }
   // wraps into the bar
   recordHit(clip, { voice: 'hat', at: 16.2, vel: 0.4, quantize: true });
-  assert.equal(clip.hits.at(-1).step, 0);
+  assert.equal(clip.hits.find((h) => h.voice === 'hat').step, 0);
   // resolves to steps for minis/sequencer
   const steps = resolveClip(clip);
   assert.equal(steps.length, 16);

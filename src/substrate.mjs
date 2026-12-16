@@ -131,6 +131,16 @@ export function addClip(track, clip) {
 
 export function resolveClip(clip) {
   if (clip.gen) return resolveGenerated(clip);
+  if (clip.hits) {
+    // drum clip: hits are the score; steps are a projection for minis
+    // and the sequencer (a step is on if any voice triggers there)
+    const steps = Array.from({ length: clip.length ?? 16 }, () => ({ on: false }));
+    for (const hit of clip.hits) {
+      const i = Math.floor(hit.step) % steps.length;
+      steps[i] = { on: true, note: hit.note ?? steps[i].note ?? 36, vel: Math.max(steps[i].vel ?? 0, hit.vel) };
+    }
+    return steps;
+  }
   return clip.steps ?? [];
 }
 
@@ -198,6 +208,17 @@ export function captureTimeline(project) {
     for (let bar = 0; bar < launch.bars; bar++) {
       for (const track of scene.tracks) {
         for (const clip of track.clips) {
+          if (clip.hits) {
+            // drum hits fossilize as themselves, voice named (slice 3)
+            for (const hit of clip.hits) {
+              events.push({
+                bar: startBar + bar, step: hit.step,
+                scene: scene.name, track: track.name, clip: clip.name,
+                port: track.port, voice: hit.voice, vel: hit.vel,
+              });
+            }
+            continue;
+          }
           resolveClip(clip).forEach((s, stepIndex) => {
             if (!s.on) return;
             events.push({

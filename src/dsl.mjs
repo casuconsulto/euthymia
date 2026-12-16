@@ -7,6 +7,7 @@ import { TABLES } from '../generated/euthymia/tables.mjs';
 import { suggest } from '../vendor/bacchus-driver.mjs';
 import { createProject, addScene, addTrack, addClip, recordParam } from './substrate.mjs';
 import { makeGeneratedClip, overrideStep } from './generate.mjs';
+import { makeCompanion, makeDrumClip, recordHit, feedCompanion, setVoiceParam, VOICE_IDS } from './drums.mjs';
 
 const primByName = new Map(TABLES.prims.map((p) => [p.name, p]));
 export const GENERATOR_NAMES = ['euclidean', 'prob'];
@@ -103,6 +104,24 @@ export function parse(text) {
         project.defs[name] = parseGen(body.slice(1));
         break;
       }
+      case 'voice': {
+        // voice <id> pitch <n> decay <n> tone <n> source synth
+        // voice <id> ... source sample sample <name> from <mic|resample|file>
+        // (buffers do not serialize; name + source do — custody is the
+        // field recorder's job, later slice)
+        project.companion ??= makeCompanion();
+        const id = rest[0];
+        if (!VOICE_IDS.includes(id)) throw teachingError('voice', id, VOICE_IDS);
+        const pairs = {};
+        for (let i = 1; i < rest.length; i += 2) pairs[rest[i]] = rest[i + 1];
+        for (const param of ['pitch', 'decay', 'tone', 'trimStart', 'trimEnd']) {
+          if (pairs[param] !== undefined) setVoiceParam(project.companion, id, param, Number(pairs[param]));
+        }
+        if (pairs.source === 'sample') {
+          feedCompanion(project.companion, { voice: id, name: pairs.sample, source: pairs.from });
+        }
+        break;
+      }
       case 'scene': scene = addScene(project, rest[0]); track = null; break;
       case 'track': {
         if (!scene) throw new Error('track outside a scene');
@@ -129,6 +148,9 @@ export function parse(text) {
             steps: [...pattern].map((ch) => (ch === 'x' ? { on: true, note, vel } : { on: false })),
             literal: { note, vel },
           };
+        } else if (body[0] === 'drums') {
+          clip = makeDrumClip(name);
+          if (mode) clip.mode = mode;
         } else if (body[0] === 'gen') {
           clip = makeGeneratedClip({ name, mode, gen: parseGen(body.slice(1)) });
         } else if (body[0] === 'use') {
@@ -140,10 +162,23 @@ export function parse(text) {
           clip = makeGeneratedClip({ name, mode, gen, provenance: { fromDef: defName } });
           clip.use = { def: defName, overrides: parseSlots(gen.prim, body.slice(2)) };
         } else {
-          throw new Error(`clip ${name}: expected steps, gen, or use`);
+          throw new Error(`clip ${name}: expected steps, drums, gen, or use`);
         }
         addClip(track, clip);
         clipsByName.set(name, clip);
+        break;
+      }
+      case 'hit': {
+        // hit <voice> step <n> vel <n> source <src> — into the most
+        // recent drum clip; triggers + provenance, never pad state
+        const clip = [...clipsByName.values()].reverse().find((c) => c.hits);
+        if (!clip) throw new Error('hit outside a drum clip');
+        const pairs = {};
+        for (let i = 1; i < rest.length; i += 2) pairs[rest[i]] = rest[i + 1];
+        recordHit(clip, {
+          voice: rest[0], at: Number(pairs.step), vel: Number(pairs.vel ?? 0.9),
+          quantize: false, source: pairs.source ?? 'drum-pads',
+        });
         break;
       }
       case 'override': {
@@ -212,6 +247,19 @@ export function print(project) {
   for (const [name, gen] of Object.entries(project.defs)) {
     lines.push(`def ${name} ${printGen(gen)}`);
   }
+  if (project.companion) {
+    for (const id of VOICE_IDS) {
+      const v = project.companion.voices[id];
+      const p = v.params;
+      let line = `voice ${id} pitch ${p.pitch} decay ${p.decay} tone ${p.tone}`;
+      if (p.trimStart) line += ` trimStart ${p.trimStart}`;
+      if (p.trimEnd !== 1) line += ` trimEnd ${p.trimEnd}`;
+      line += v.source === 'sample'
+        ? ` source sample sample ${v.sample.name} from ${v.sample.source}`
+        : ' source synth';
+      lines.push(line);
+    }
+  }
   for (const scene of project.scenes) {
     lines.push(`scene ${scene.name}`);
     for (const track of scene.tracks) {
@@ -223,6 +271,11 @@ export function print(project) {
           lines.push(`clip ${clip.name} ${mode}use ${clip.use.def}${over ? ' ' + over : ''}`);
         } else if (clip.gen) {
           lines.push(`clip ${clip.name} ${mode}${printGen(clip.gen)}`);
+        } else if (clip.hits) {
+          lines.push(`clip ${clip.name} ${mode}drums`);
+          for (const hit of clip.hits) {
+            lines.push(`hit ${hit.voice} step ${hit.step} vel ${hit.vel} source ${hit.provenance.source}`);
+          }
         } else {
           const pattern = clip.steps.map((s) => (s.on ? 'x' : '.')).join('');
           const { note = 36, vel = 0.9 } = clip.literal ?? {};
