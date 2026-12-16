@@ -736,3 +736,62 @@ is read-only; text editing is desktop work. no persistence across
 reloads. next slice candidates: drum pads + percussive companion (the
 ajar compartment), program-layer variables/conditionals, notepad
 anchor model, or persistence + shareable box state.
+
+## 17. slice 3 build record
+
+slice 3 chosen by oz 2026-12-16 ~01:22 cst: drum pads + percussive
+companion, over persistence/shareable state. feature list captured
+first in docs/slice-3.md (tdd intake), drum-logic tests red before
+implementation.
+
+what was built:
+
+- drum logic (src/drums.mjs, pure, node-tested): eight voices (kick,
+  snare, clap, hat, open hat, tom, rim, shaker) with per-voice
+  parameter space (pitch/decay/tone/trim); companion as source gadget,
+  synthesized primary, sampled face undiscovered until fed a recording
+  of your own (tacitus's effort gloss built on, still unratified in
+  detail); pads as controller pointed at any trigger-speaking target,
+  sequencer driving the companion without pads — the seam proven in
+  tests, ui wires the pre-wired default; velocity from pressure with
+  position-in-pad fallback; hits recorded into drum clips as triggers
+  + provenance, never pad state; quantize toggle (micro-timing kept
+  when off); drum clips resolve to steps for minis, launch with
+  scenes, fossilize with voice named; xy pad rebindable to companion
+  tone/decay.
+- web face: 2x4 pads, multitouch, light on hit and playback, shapes
+  over labels (exact voice names back-panel), synthesized percussive
+  voices in web audio (pitch-swept kick/tom, filtered-noise
+  snare/clap/hat/shaker, rim click), drum track seeded in both
+  scenes, scene-grid drum compartment open and leading to the pads.
+  feed paths: mic capture, resample the box output, file picker +
+  drag-and-drop — any reveals the sampled face; sampled voice plays
+  with trim/pitch/tone. xy target toggle pulse/drums.
+- dsl: voice/hit lines print and parse round-trip (buffers do not
+  serialize; sample name + source do). bacchus declaration grew
+  voice/hit keywords + voices catalog (version 0.2), artifacts
+  regenerated, drift check green.
+- preview deployment via driver, token-verified live at
+  euthymia.preview.casuconsulto.click; canonical still reserved, prod
+  flip oz's. the slice-2 deploy-budget registry commit (73ffaa8),
+  previously local-only, pushed via https and verified.
+
+proof level: node --test 46/46 (38 + 8 drum). browser verification
+390x844 headless chromium, local serve of the deploy set (preview
+curl/token-verified; vm proxy blocks direct preview fetch): skip to
+grid, compartment opens drums, 8 pads, audio running, center+corner
+taps record two hits with provenance and no pad state, playback
+lights five voices, fossil precipitates, synthesized wav file-drop
+reveals sampled face ("the companion was listening"), fake-device
+mic take adopts, xy drums target bends tone/decay, dsl view shows
+drum/voice/sample lines, drum minis in both scenes, zero console
+errors, no page scroll. owed device check: oz's phone for pad feel,
+velocity honesty, latency, and whether the synth kit is appreciable.
+
+honest gaps: no field recorder (sample custody/library later;
+buffers in memory only, gone on reload), no persistence, no patchbay
+face (seam in code only), xy-to-drums bends live but does not record
+parameter fossils yet, drum clip editing is pads + clear (no per-hit
+editorial face), one kit. next slice candidates: piano gadget,
+visual toy, notepad anchor model, persistence + shareable box state,
+program-layer variables/conditionals.
