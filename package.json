@@ -1,0 +1,1 @@
+{"description":"touch-first multimodal daw; slice 1 is substrate + dsl core, gadgets after","exports":"./src/index.mjs","name":"euthymia","private":true,"scripts":{"proof":"node tools/proof.mjs","regen":"sh scripts/regen.sh","test":"node --test 'tests/*.test.mjs'"},"type":"module","version":"0.1.0"}
