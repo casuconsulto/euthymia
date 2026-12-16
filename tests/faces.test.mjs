@@ -42,6 +42,7 @@ test('2 touch mode records parameter values + provenance, never positions', () =
     }
   }
   assert.equal(project.params.length, 2);
+  assert.equal(rec.pending, 0); // flushed; empty flush must not erase fossils
 });
 
 test('2 latch keeps recording after release until the loop returns; write replaces', () => {

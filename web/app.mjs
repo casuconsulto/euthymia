@@ -298,12 +298,11 @@ function recordAt(x, y, phase) {
   recorder[phase](x, y, at);
 }
 function flushRecording() {
+  if (!recorder.pending) return; // no new gesture: the fossil stands
   // a fresh gesture replaces the previous xy fossil for the track
-  const before = project.params.length;
   project.params = project.params.filter(
     (r) => !(r.track === 'pulse' && r.provenance.source === 'xy-pad'));
-  const records = recorder.flush();
-  if (!records.length && before !== project.params.length) renderDsl();
+  recorder.flush();
 }
 
 pad.addEventListener('pointerdown', (e) => {

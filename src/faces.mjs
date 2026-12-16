@@ -65,6 +65,7 @@ export function makeXyRecorder(project, { track, binding = XY_BINDING, mode = 't
   return {
     mode,
     binding,
+    get pending() { return Object.values(points).reduce((n, l) => n + l.length, 0); },
     setMode(next) { mode = next; this.mode = next; held = latched = writing = false; },
     down(x, y, at) {
       held = true;

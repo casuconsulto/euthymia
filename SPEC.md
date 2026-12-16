@@ -676,3 +676,63 @@ audio rendering path consumes it. next slice candidates: first gadget
 faces over this substrate (xy pad + sequencer, per the approved first
 sixty seconds), program-layer variables/conditionals, or the notepad
 anchor model.
+
+## 16. slice 2 build record
+
+slice 2 chosen by oz 2026-12-16 ~00:36 cst: first gadget faces (xy pad
++ nanoloop-like sequencer), over program-layer variables/conditionals.
+feature list captured first in docs/slice-2.md (tdd intake), face-logic
+tests landed red before implementation.
+
+what was built:
+
+- face logic (src/faces.mjs, pure, node-tested): xy binding (founding
+  binding x=cutoff log, y=resonance, tacitus proposal) with inverse map
+  for the ghost; xy recording per section 10 — parameter values +
+  provenance (source xy-pad, binding snapshot), never pad positions,
+  write/touch/latch defaulting to touch, latch releasing on loop return;
+  ghost playback inverting current recorded values through the stored
+  snapshot; sequencer tap/drag editing where generated-clip edits land
+  as override deltas that survive regeneration; scene launch merging
+  consecutive launches into the timeline fossil; opening state machine
+  (wandering -> box -> lid -> xy-awake -> ticking -> grid) with
+  dump-the-box-out skip reaching the grid from every state. the dsl
+  print/parse learned the binding-snapshot shape
+  (binding x=cutoff:200..8000:log y=resonance:0.5..20:lin) round-trip.
+- web face (index.html + web/): phone-first, one gadget full-screen with
+  minimal substrate chrome, system font stack only, lowercase, shapes
+  over labels on front panels, exact names on back-panel rows,
+  under-development pill fixed bottom-right. thin first-sixty-seconds
+  opening as approved: wandering with brought tools present, find the
+  box, lid opens, xy awake first with the sequencer ticking behind it,
+  scene grid one tap away, skip always available. scene grid home base
+  with clip mini-patterns, compartment teasers (drum compartment ajar),
+  timeline fossil strip precipitating from launches. xy pad:
+  multitouch pointer surface, tone bends under thumb, ghost point +
+  trail on playback, write/touch/latch toggle. sequencer: 4x4 grid,
+  playhead, tap toggle, drag pitch/velocity, generator scrub, freeze,
+  provenance shape (◆ generated / ◇ literal, overridden steps marked).
+  dsl view read-only, live-updating representation of what is visually
+  present. web audio: lookahead scheduler, one shared filter voice the
+  pad bends, audio starts on first gesture.
+- preview deployment (never prod): onboarded via deploy driver
+  new-project (registry entry, cloudzy vhost, switch set to preview),
+  preview-host label allowlist gained euthymia, driver preview deploy
+  token-verified live at euthymia.preview.casuconsulto.click. canonical
+  host reserved, not live; prod flip remains oz's call.
+
+proof level: node --test 38/38 (29 slice-1 + 9 face-logic). preview
+deploy token observed live. browser verification at phone width (390x844, headless chromium, local serve of the exact preview deploy set; preview itself curl-verified 200 + token): opening walks to xy awake and playing, audio context running, xy drag records cutoff+resonance points with provenance and no positions, sequencer tap toggles with override delta, playhead moves, fossil precipitates, scene launch switches, dsl view shows touch edits, no console errors, no page scroll. owed device check: oz's
+phone is decisive for touch feel, audio latency, and whether the
+opening reads as curiosity rather than instructions.
+
+honest gaps: no piano/drum/visual gadgets, recorder, notepad, faust,
+accounts, guides, or board — later slices. xy recording captures only
+while the transport plays (performative first; retrospective ring
+buffer from section 7 not built). one founding binding only; binding
+choice/patchbay is not a face yet. sequencer edits one clip per track;
+scene grid launches whole scenes, no per-clip launch or stop. dsl view
+is read-only; text editing is desktop work. no persistence across
+reloads. next slice candidates: drum pads + percussive companion (the
+ajar compartment), program-layer variables/conditionals, notepad
+anchor model, or persistence + shareable box state.
