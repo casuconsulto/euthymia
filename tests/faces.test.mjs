@@ -7,7 +7,7 @@ import {
 } from '../src/faces.mjs';
 import { createProject, addScene, addTrack, addClip, resolveClip, captureTimeline } from '../src/substrate.mjs';
 import { makeGeneratedClip, regenerate } from '../src/generate.mjs';
-import { print } from '../src/dsl.mjs';
+import { print, parse } from '../src/dsl.mjs';
 
 test('1 xy binding maps pad to params and inverts for the ghost', () => {
   const p = xyToParams(XY_BINDING, 0, 0);
@@ -71,8 +71,8 @@ test('3 ghost inverts recorded values through the binding snapshot', () => {
   rec.move(0.75, 0.25, 8);
   rec.up(8);
   rec.flush();
-  const ghost = ghostAt(project, 'pulse', 4); // halfway, interpolated
-  assert.ok(Math.abs(ghost.x - 0.5) < 0.05);
+  const ghost = ghostAt(project, 'pulse', 4); // halfway, interpolated in value space
+  assert.ok(Math.abs(ghost.x - 0.6) < 0.02); // log curve: value midpoint sits right of pad midpoint
   assert.ok(Math.abs(ghost.y - 0.5) < 0.05);
   assert.equal(ghostAt(createProject(), 'pulse', 0), null);
 });
@@ -143,7 +143,17 @@ test('6 dsl face prints the visible project; touch edits appear in text', () => 
   const text = print(project);
   assert.match(text, /scene alpha/);
   assert.match(text, /gen euclidean/);
-  assert.match(text, /override 1/);
+  assert.match(text, /override pulse step 1 on/);
+  // xy recordings print with their binding snapshot and parse back
+  const rec = makeXyRecorder(project, { track: 'pulse' });
+  rec.down(0.5, 0.5, 0);
+  rec.up(0);
+  rec.flush();
+  const withParam = print(project);
+  assert.match(withParam, /param cutoff track pulse points 0:[\d.]+ source xy-pad binding x=cutoff:200\.\.8000:log y=resonance:0\.5\.\.20:lin/);
+  const reparsed = parse(withParam);
+  assert.equal(reparsed.params.length, 2);
+  assert.deepEqual(reparsed.params[0].provenance.binding, XY_BINDING);
 });
 
 test('7 opening walks wandering -> grid; skip reaches grid from everywhere', () => {

@@ -167,10 +167,21 @@ export function parse(text) {
           const token = tailTokens[i];
           if (token === 'source') source = tailTokens[++i];
           else if (token === 'binding') {
-            const spec = tailTokens[++i];
-            const m = spec.match(/^([xy])=([^:]+):([\d.]+)\.\.([\d.]+)$/);
-            if (!m) throw new Error(`binding "${spec}" wants x=<param>:<lo>..<hi>`);
-            binding = { [m[1]]: m[2], range: [Number(m[3]), Number(m[4])] };
+            // binding x=<param>:<lo>..<hi>[:<curve>] [y=...] — the snapshot
+            // shape faces.mjs records; the slice-1 single-axis form with a
+            // bare range still parses for old canonical text
+            binding = {};
+            let spec = tailTokens[++i];
+            while (spec && /^[xy]=/.test(spec)) {
+              const m = spec.match(/^([xy])=([^:]+):([\d.]+)\.\.([\d.]+)(?::(\w+))?$/);
+              if (!m) throw new Error(`binding "${spec}" wants x=<param>:<lo>..<hi>`);
+              binding[m[1]] = m[5]
+                ? { param: m[2], min: Number(m[3]), max: Number(m[4]), curve: m[5] }
+                : m[2];
+              if (!m[5]) binding.range = [Number(m[3]), Number(m[4])];
+              spec = tailTokens[++i];
+            }
+            i--; // stepped past the binding; outer loop re-reads it
           } else if (token.includes(':')) {
             const [at, value] = token.split(':').map(Number);
             points.push({ at, value });
@@ -232,8 +243,15 @@ export function print(project) {
     let line = `param ${record.param} track ${record.track} points ${points} source ${record.provenance.source}`;
     const binding = record.provenance.binding;
     if (binding) {
-      const axis = 'x' in binding ? 'x' : 'y';
-      line += ` binding ${axis}=${binding[axis]}:${binding.range[0]}..${binding.range[1]}`;
+      const parts = [];
+      for (const axis of ['x', 'y']) {
+        const a = binding[axis];
+        if (!a) continue;
+        parts.push(typeof a === 'object'
+          ? `${axis}=${a.param}:${a.min}..${a.max}:${a.curve}`
+          : `${axis}=${a}:${binding.range[0]}..${binding.range[1]}`);
+      }
+      if (parts.length) line += ` binding ${parts.join(' ')}`;
     }
     lines.push(line);
   }
