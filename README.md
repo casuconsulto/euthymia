@@ -9,7 +9,7 @@ euthymia is supposed to be the human default affect, and that default
 should be curiosity and intrigue. most software defaults to a settings
 screen. this one defaults to poking the gadget to see what it does.
 
-## status: slice 1 built (substrate + DSL core)
+## status: slice 2 built (first gadget faces) on slice 1 (substrate + DSL core)
 
 design capture is [SPEC.md](SPEC.md), with oz's decisions, tacitus's
 proposals, and open questions attributed separately. slice 1 was oz's
@@ -43,12 +43,32 @@ what exists:
   pattern to wav and prints scheduled events. not a gadget face; delete
   when real faces exist.
 
-no gadgets, no box, no story, no field guides yet. nothing is deployed.
+slice 2 (oz's choice 2026-12-16, over program-layer
+variables/conditionals) adds the first faces:
+
+- `src/faces.mjs` — pure face logic: xy binding + recording modes
+  (write/touch/latch, default touch; values + provenance, never pad
+  positions), ghost playback inverted through the binding snapshot,
+  sequencer tap/drag editing (generated edits land as override deltas),
+  scene launch into the timeline fossil, opening state machine with
+  dump-the-box-out skip from every state.
+- `index.html` + `web/` — phone-first web face: thin first-sixty-seconds
+  opening (wandering, brought tools, find the box, xy awake first,
+  sequencer ticking), scene grid home base with timeline fossil strip,
+  xy pad (multitouch, tone bends under thumb, ghost + trail), 4x4
+  sequencer (playhead, drag pitch/velocity, generator scrub, freeze),
+  read-only live DSL view. system fonts only, lowercase, shapes over
+  labels on front panels. web audio, one shared filter the pad bends.
+- preview only, never prod: euthymia.preview.casuconsulto.click via the
+  deploy driver. under-development pill on the preview.
+
+no piano/drum/visual gadgets, no recorder/notepad, no field guides yet.
 
 ## running
 
 ```sh
-npm test          # node --test, 29 tests
+npm test          # node --test, 38 tests
+python3 -m http.server 8931   # then open localhost:8931 (the face)
 npm run proof     # writes proof.wav, prints scheduled events
 npm run regen     # regenerate bacchus artifacts (needs go + bacchus-nauer)
 ```
@@ -60,4 +80,5 @@ and re-vendors the js driver). `BACCHUS_SRC` and `GO` env vars override
 the locations. a test tripwires the declaration hash so stale generated
 artifacts fail loudly.
 
-feature list and test-case mapping: [docs/slice-1.md](docs/slice-1.md).
+feature lists and test-case mapping: [docs/slice-1.md](docs/slice-1.md),
+[docs/slice-2.md](docs/slice-2.md).
