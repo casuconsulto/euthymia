@@ -8,25 +8,45 @@ import {
   XY_BINDING, xyToParams, makeXyRecorder, ghostAt,
   toggleStep, dragStep, stepState, launchScene, openingStep,
 } from '../src/faces.mjs';
+import {
+  VOICES, makeCompanion, makePads, velocityFromTouch, makeDrumClip,
+  recordHit, hitsAtStep, feedCompanion, applyXyToCompanion, DRUM_XY_BINDING,
+} from '../src/drums.mjs';
 
 // --- seed project: two scenes, generated clips, one literal fossil ---
 const project = createProject({ tempo: 112 });
 project._ground = { tempo: true, meter: true, grid: true };
 
-function seedScene(name, pulseGen, bassClip) {
+project.companion = makeCompanion();
+function seedDrums(hits) {
+  const clip = makeDrumClip('kit');
+  for (const [voice, step, vel] of hits) {
+    recordHit(clip, { voice, at: step, vel, source: 'seed' });
+  }
+  return clip;
+}
+function seedScene(name, pulseGen, bassClip, drumHits) {
   const scene = addScene(project, name);
   addClip(addTrack(scene, { name: 'pulse' }),
     makeGeneratedClip({ name: 'pulse', gen: pulseGen }));
   addClip(addTrack(scene, { name: 'bass' }), bassClip);
+  addClip(addTrack(scene, { name: 'drums' }), seedDrums(drumHits));
   return scene;
 }
 seedScene('alpha',
   { prim: 'euclidean', slots: { hits: 5, steps: 16, note: 48, vel: 0.9 } },
-  makeGeneratedClip({ name: 'bass', gen: { prim: 'prob', slots: { density: 0.35, steps: 16, seed: 7, notes: [36, 39, 43, 46], vel: 0.8 } } }));
+  makeGeneratedClip({ name: 'bass', gen: { prim: 'prob', slots: { density: 0.35, steps: 16, seed: 7, notes: [36, 39, 43, 46], vel: 0.8 } } }),
+  [['kick', 0, 1], ['kick', 8, 0.95], ['snare', 4, 0.9], ['snare', 12, 0.9],
+   ['hat', 0, 0.5], ['hat', 2, 0.35], ['hat', 4, 0.5], ['hat', 6, 0.35],
+   ['hat', 8, 0.5], ['hat', 10, 0.35], ['hat', 12, 0.5], ['openhat', 14, 0.55],
+   ['shaker', 7, 0.3], ['shaker', 15, 0.3]]);
 seedScene('beta',
   { prim: 'euclidean', slots: { hits: 3, steps: 16, rotate: 2, note: 45, vel: 0.9 } },
   { name: 'bass', literal: { note: 33, vel: 0.85 },
-    steps: [...'x.....x...x.....'].map((c) => (c === 'x' ? { on: true, note: 33, vel: 0.85 } : { on: false })) });
+    steps: [...'x.....x...x.....'].map((c) => (c === 'x' ? { on: true, note: 33, vel: 0.85 } : { on: false })) },
+  [['kick', 0, 1], ['kick', 7, 0.8], ['clap', 4, 0.85], ['clap', 12, 0.85],
+   ['tom', 10, 0.7], ['tom', 14, 0.6], ['rim', 3, 0.5], ['rim', 11, 0.5],
+   ['hat', 2, 0.4], ['hat', 6, 0.4], ['hat', 10, 0.4], ['hat', 14, 0.4]]);
 
 const state = {
   view: 'grid',
@@ -34,6 +54,10 @@ const state = {
   seqTrack: 'pulse',
   dragMode: 'pitch',
   opening: 'wandering',
+  drumVoice: 'kick',
+  quantize: true,
+  drumRecord: true,
+  xyTarget: 'pulse',
   playing: false,
   step: -1,
   bar: 0,
@@ -80,6 +104,97 @@ function playStep(note, vel, when, trackName) {
   osc.start(when); osc.stop(when + 0.5);
 }
 
+// --- percussive companion: synthesized primary, sampled discovered --
+let noiseBuf = null;
+const sampleBuffers = new Map(); // voice -> AudioBuffer; buffers live
+// in memory only, name+source serialize (custody: field recorder, later)
+function noise() {
+  if (!noiseBuf) {
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+  return src;
+}
+function env(peak, decay, when) {
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(peak, when);
+  g.gain.exponentialRampToValueAtTime(0.001, when + Math.max(0.02, decay));
+  g.connect(master);
+  return g;
+}
+function toneOsc(type, from, to, peak, decay, when) {
+  const osc = ctx.createOscillator(); osc.type = type;
+  osc.frequency.setValueAtTime(from, when);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(20, to), when + decay * 0.8);
+  osc.connect(env(peak, decay, when));
+  osc.start(when); osc.stop(when + decay + 0.05);
+}
+function noiseHit(filterType, freq, q, peak, decay, when) {
+  const src = noise();
+  const f = ctx.createBiquadFilter(); f.type = filterType; f.frequency.value = freq; f.Q.value = q;
+  src.connect(f); f.connect(env(peak, decay, when));
+  src.start(when); src.stop(when + decay + 0.05);
+}
+function synthVoice(id, vel, when, p) {
+  const d = p.decay, t = p.tone, pit = p.pitch;
+  switch (id) {
+    case 'kick':
+      toneOsc('sine', 160 * pit, 44 * pit, 0.9 * vel, 0.1 + d * 0.45, when);
+      noiseHit('highpass', 1200 + t * 3000, 0.7, 0.12 * vel, 0.02, when);
+      break;
+    case 'snare':
+      noiseHit('bandpass', 1400 + t * 1600, 0.8, 0.5 * vel, 0.06 + d * 0.22, when);
+      toneOsc('triangle', 195 * pit, 150 * pit, 0.3 * vel, 0.05 + d * 0.1, when);
+      break;
+    case 'clap':
+      for (let i = 0; i < 3; i++) noiseHit('bandpass', 1000 + t * 900, 1.6, 0.4 * vel, 0.05, when + i * 0.012);
+      noiseHit('bandpass', 1000 + t * 900, 1.6, 0.35 * vel, 0.08 + d * 0.3, when + 0.036);
+      break;
+    case 'hat': noiseHit('highpass', 6500 + t * 3500, 0.7, 0.28 * vel, 0.02 + d * 0.07, when); break;
+    case 'openhat': noiseHit('highpass', 6500 + t * 3500, 0.7, 0.3 * vel, 0.15 + d * 0.55, when); break;
+    case 'tom': toneOsc('sine', 185 * pit, 88 * pit, 0.6 * vel, 0.12 + d * 0.4, when); break;
+    case 'rim':
+      toneOsc('square', 1720 * pit, 1650 * pit, 0.18 * vel, 0.015 + d * 0.04, when);
+      noiseHit('bandpass', 3200 + t * 2000, 2, 0.2 * vel, 0.02, when);
+      break;
+    case 'shaker': {
+      const src = noise();
+      const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 4800 + t * 3000;
+      const g = ctx.createGain();
+      const dur = 0.05 + d * 0.16;
+      g.gain.setValueAtTime(0, when);
+      g.gain.linearRampToValueAtTime(0.3 * vel, when + dur * 0.4);
+      g.gain.exponentialRampToValueAtTime(0.001, when + dur);
+      src.connect(f); f.connect(g); g.connect(master);
+      src.start(when); src.stop(when + dur + 0.05);
+      break;
+    }
+  }
+}
+function playVoice(id, vel, when) {
+  const voice = project.companion.voices[id];
+  const p = voice.params;
+  if (voice.source === 'sample' && sampleBuffers.has(id)) {
+    const buffer = sampleBuffers.get(id);
+    const src = ctx.createBufferSource(); src.buffer = buffer;
+    src.playbackRate.value = p.pitch;
+    const f = ctx.createBiquadFilter(); f.type = 'lowpass';
+    f.frequency.value = 800 + p.tone * 12000;
+    const start = p.trimStart * buffer.duration;
+    const dur = Math.max(0.02, (p.trimEnd - p.trimStart) * buffer.duration);
+    src.connect(f); f.connect(env(0.85 * vel, Math.min(dur, 0.05 + p.decay * 1.4), when));
+    src.start(when, start, dur + 0.05);
+  } else {
+    synthVoice(id, vel, when, p);
+  }
+  lightQueue.push({ voice: id, at: when });
+}
+// pads are a controller pointed at the companion; the seam is real
+const pads = makePads({ target: { trigger: (voice, vel, when) => playVoice(voice, vel, when || ctx.currentTime) } });
+const lightQueue = [];
+
 // lookahead scheduler over the active scene; audio priority, tiny cpu
 const stepDur = () => 60 / project.tempo / 4;
 let nextStepTime = 0, nextStep = 0, schedulerTimer = null;
@@ -87,7 +202,16 @@ function schedule() {
   while (nextStepTime < ctx.currentTime + 0.12) {
     const scene = sceneOf(state.scene);
     for (const track of scene.tracks) {
-      const step = resolveClip(track.clips[0])[nextStep];
+      const clip = track.clips[0];
+      if (clip.hits) {
+        // sequencer drives the companion without pads (the seam)
+        for (const hit of hitsAtStep(clip, nextStep)) {
+          playVoice(hit.voice, hit.vel,
+            nextStepTime + (hit.step - Math.floor(hit.step)) * stepDur());
+        }
+        continue;
+      }
+      const step = resolveClip(clip)[nextStep];
       if (step?.on) playStep(step.note, step.vel ?? 0.9, nextStepTime, track.name);
     }
     if (nextStep === 0) {
@@ -127,6 +251,11 @@ function frame() {
     if (step !== state.step) { state.step = step; paintPlayhead(); }
     state.pos = pos;
     $('#bar-readout').textContent = `bar ${state.bar}`;
+  }
+  if (ctx) {
+    while (lightQueue.length && lightQueue[0].at <= ctx.currentTime) {
+      lightPad(lightQueue.shift().voice);
+    }
   }
   if (state.view === 'xy') drawXy();
 }
@@ -178,7 +307,7 @@ function renderFossil() {
 // --- sequencer gadget -------------------------------------------------
 function renderSeq() {
   const clip = clipOf(state.scene, state.seqTrack);
-  $('#seq-track').innerHTML = sceneOf(state.scene).tracks.map((t) =>
+  $('#seq-track').innerHTML = sceneOf(state.scene).tracks.filter((t) => !t.clips[0].hits).map((t) =>
     `<button data-track="${t.name}" class="${t.name === state.seqTrack ? 'active' : ''}">${t.name}</button>`).join('');
   document.querySelectorAll('#seq-track button').forEach((b) =>
     b.addEventListener('click', () => { state.seqTrack = b.dataset.track; renderSeq(); }));
@@ -284,6 +413,11 @@ function padPoint(e) {
 }
 function bendTo(x, y) {
   ensureAudio();
+  if (state.xyTarget === 'drums') {
+    // pad binds to companion parameters, sample params included
+    applyXyToCompanion(project.companion, xyToParams(DRUM_XY_BINDING, x, y));
+    renderDsl();
+  }
   const params = xyToParams(XY_BINDING, x, y);
   const t = ctx.currentTime;
   filter.frequency.setTargetAtTime(params.cutoff, t, 0.03);
@@ -293,7 +427,7 @@ function bendTo(x, y) {
   $('#xy-hint').style.display = 'none';
 }
 function recordAt(x, y, phase) {
-  if (!state.playing) return; // performative first; capture rides the loop
+  if (!state.playing || state.xyTarget !== 'pulse') return;
   const at = Math.round((state.pos ?? 0) * 4) / 4;
   recorder[phase](x, y, at);
 }
@@ -329,6 +463,14 @@ const releasePad = (e) => {
 };
 pad.addEventListener('pointerup', releasePad);
 pad.addEventListener('pointercancel', releasePad);
+document.querySelectorAll('#xy-target button').forEach((b) =>
+  b.addEventListener('click', () => {
+    state.xyTarget = b.dataset.target;
+    document.querySelectorAll('#xy-target button').forEach((x) =>
+      x.classList.toggle('active', x === b));
+    $('#xy-note').textContent = state.xyTarget === 'drums'
+      ? 'x tone · y decay (companion)' : 'x cutoff · y resonance';
+  }));
 document.querySelectorAll('#xy-mode button').forEach((b) =>
   b.addEventListener('click', () => {
     recorder.setMode(b.dataset.mode);
@@ -367,9 +509,134 @@ function drawXy() {
   }
 }
 
+// --- drum pads + companion face ---------------------------------------
+function renderPads() {
+  $('#pads').innerHTML = VOICES.map((v) => {
+    const voice = project.companion.voices[v.id];
+    return `<button class="pad ${voice.source === 'sample' ? 'sampled' : ''}"
+      data-voice="${v.id}" role="gridcell"
+      aria-label="${v.id} pad${voice.source === 'sample' ? ', sampled' : ''}">
+      <span>${v.shape}</span><span class="vel"><i></i></span></button>`;
+  }).join('');
+  document.querySelectorAll('.pad').forEach((el) => wirePad(el));
+  $('#drum-voice').textContent = state.drumVoice +
+    (project.companion.voices[state.drumVoice].source === 'sample' ? ' ◐' : '');
+}
+function lightPad(voice) {
+  const el = document.querySelector(`.pad[data-voice="${voice}"]`);
+  if (!el) return;
+  el.classList.add('lit');
+  setTimeout(() => el.classList.remove('lit'), 130);
+}
+function wirePad(el) {
+  const voice = el.dataset.voice;
+  el.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    ensureAudio();
+    const r = el.getBoundingClientRect();
+    const vel = velocityFromTouch({
+      pressure: e.pressure,
+      x: (e.clientX - r.left) / r.width,
+      y: (e.clientY - r.top) / r.height,
+    });
+    state.drumVoice = voice;
+    pads.hit(voice, vel); // controller -> companion, pre-wired seam
+    el.querySelector('.vel i').style.width = `${Math.round(vel * 100)}%`;
+    if (state.playing && state.drumRecord) {
+      // record the trigger + provenance, never the pad state
+      recordHit(clipOf(state.scene, 'drums'),
+        { voice, at: state.pos ?? 0, vel, quantize: state.quantize });
+      renderScenes(); renderDsl();
+    }
+    $('#drum-voice').textContent = voice +
+      (project.companion.voices[voice].source === 'sample' ? ' ◐' : '');
+  });
+}
+$('#drum-quantize').addEventListener('click', (e) => {
+  state.quantize = !state.quantize;
+  e.currentTarget.classList.toggle('active', state.quantize);
+});
+$('#drum-record').addEventListener('click', (e) => {
+  state.drumRecord = !state.drumRecord;
+  e.currentTarget.classList.toggle('active', state.drumRecord);
+});
+$('#drum-clear').addEventListener('click', () => {
+  clipOf(state.scene, 'drums').hits = [];
+  renderScenes(); renderDsl();
+});
+$('#drum-compartment').addEventListener('click', () => { ensureAudio(); setView('drums'); });
+
+// feed the companion: effort reveals the sampled face (tacitus gloss).
+// capture is minimal here; custody belongs to the field recorder.
+async function adoptSample(arrayBuffer, name, source) {
+  ensureAudio();
+  const buffer = await ctx.decodeAudioData(arrayBuffer);
+  sampleBuffers.set(state.drumVoice, buffer);
+  const revealed = !project.companion.sampledRevealed;
+  feedCompanion(project.companion,
+    { voice: state.drumVoice, name, source });
+  $('#feed-note').textContent = revealed
+    ? `the companion was listening. ${state.drumVoice} is yours now.`
+    : `${state.drumVoice} ← ${name}`;
+  renderPads(); renderDsl();
+  pads.hit(state.drumVoice, 0.9);
+}
+let activeRecorder = null;
+async function toggleRecord(button, getStream, source, name) {
+  ensureAudio();
+  if (activeRecorder) { activeRecorder.stop(); return; }
+  let stream;
+  try { stream = await getStream(); }
+  catch { $('#feed-note').textContent = 'no ears available. the synth face remains.'; return; }
+  const chunks = [];
+  const rec = new MediaRecorder(stream);
+  activeRecorder = rec;
+  button.classList.add('recording');
+  button.textContent = '■ stop';
+  rec.addEventListener('dataavailable', (e) => chunks.push(e.data));
+  rec.addEventListener('stop', async () => {
+    activeRecorder = null;
+    button.classList.remove('recording');
+    button.textContent = source;
+    stream.getTracks?.().forEach((t) => t.stop());
+    try {
+      const blob = new Blob(chunks, { type: rec.mimeType });
+      await adoptSample(await blob.arrayBuffer(), name, source);
+    } catch { $('#feed-note').textContent = 'that take would not decode. try again.'; }
+  });
+  rec.start();
+  $('#feed-note').textContent = source === 'mic'
+    ? 'make a sound worth keeping…' : 'the box is listening to itself…';
+}
+$('#feed-mic').addEventListener('click', (e) =>
+  toggleRecord(e.currentTarget,
+    () => navigator.mediaDevices.getUserMedia({ audio: true }),
+    'mic', `mic-${Date.now() % 100000}`));
+$('#feed-resample').addEventListener('click', (e) =>
+  toggleRecord(e.currentTarget, async () => {
+    const dest = ctx.createMediaStreamDestination();
+    master.connect(dest);
+    return dest.stream;
+  }, 'resample', `box-${Date.now() % 100000}`));
+async function adoptFile(file) {
+  if (!file) return;
+  try {
+    await adoptSample(await file.arrayBuffer(),
+      file.name.replace(/\.[^.]+$/, '').replace(/[^a-z0-9-]+/gi, '-').toLowerCase(), 'file');
+  } catch { $('#feed-note').textContent = 'that file would not decode as audio.'; }
+}
+$('#feed-file').addEventListener('change', (e) => adoptFile(e.target.files[0]));
+const padsEl = $('#pads');
+padsEl.addEventListener('dragover', (e) => { e.preventDefault(); padsEl.classList.add('dragover'); });
+padsEl.addEventListener('dragleave', () => padsEl.classList.remove('dragover'));
+padsEl.addEventListener('drop', (e) => {
+  e.preventDefault(); padsEl.classList.remove('dragover');
+  adoptFile(e.dataTransfer.files[0]);
+});
+
 // --- dsl view: representation of what is visually present -------------
 function renderDsl() { $('#dsl-text').textContent = print(project); }
-function renderAll() { renderScenes(); renderSeq(); renderFossil(); renderDsl(); }
+function renderAll() { renderScenes(); renderSeq(); renderPads(); renderFossil(); renderDsl(); }
 
 // --- opening: thin first sixty seconds, skip always available --------
 const openingLines = {
@@ -410,4 +677,4 @@ paintOpening();
 renderAll();
 
 // verification handle: state is inspectable, nothing here owns data
-window.__euthymia = { project, state, get audioState() { return ctx?.state ?? 'none'; } };
+window.__euthymia = { project, state, pads, sampleBuffers, adoptSample, get audioState() { return ctx?.state ?? 'none'; } };

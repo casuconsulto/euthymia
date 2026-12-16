@@ -12,7 +12,7 @@
 export const VOICES = [
   { id: 'kick', shape: '●', note: 36 },
   { id: 'snare', shape: '✳', note: 38 },
-  { id: 'clap', shape: '✋', note: 39 },
+  { id: 'clap', shape: '✦', note: 39 },
   { id: 'hat', shape: '◦', note: 42 },
   { id: 'openhat', shape: '◎', note: 46 },
   { id: 'tom', shape: '◍', note: 45 },

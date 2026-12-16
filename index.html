@@ -16,6 +16,7 @@
       <button data-view="grid" class="tab active" aria-label="scene grid">◦</button>
       <button data-view="xy" class="tab" aria-label="xy pad">◎</button>
       <button data-view="seq" class="tab" aria-label="sequencer">▦</button>
+      <button data-view="drums" class="tab" aria-label="drum pads">◍</button>
       <button data-view="dsl" class="tab" aria-label="dsl view">{ }</button>
     </nav>
   </header>
@@ -24,7 +25,7 @@
     <section id="view-grid" class="view active">
       <div id="scenes"></div>
       <div id="compartments">
-        <div class="compartment ajar" aria-hidden="true"><span>◍</span></div>
+        <button class="compartment ajar" id="drum-compartment" aria-label="drum compartment, open"><span>◍</span></button>
         <div class="compartment" aria-hidden="true"><span>⌬</span></div>
         <div class="compartment" aria-hidden="true"><span>♩</span></div>
         <div class="compartment" aria-hidden="true"><span>◐</span></div>
@@ -43,7 +44,11 @@
           <button data-mode="touch" class="active">touch</button>
           <button data-mode="latch">latch</button>
         </div>
-        <span class="backpanel-note">x cutoff · y resonance</span>
+        <div class="segmented" id="xy-target" role="group" aria-label="xy target">
+          <button data-target="pulse" class="active">pulse</button>
+          <button data-target="drums">drums</button>
+        </div>
+        <span class="backpanel-note" id="xy-note">x cutoff · y resonance</span>
       </div>
     </section>
 
@@ -60,6 +65,24 @@
         <span id="seq-prov" title="provenance">◆</span>
         <input id="seq-scrub" type="range" min="1" max="15" step="1" aria-label="generator scrub">
         <button id="seq-freeze">freeze</button>
+      </div>
+    </section>
+
+    <section id="view-drums" class="view">
+      <div id="pads" role="grid" aria-label="drum pads"></div>
+      <div class="backpanel" id="drum-back">
+        <span id="drum-voice">kick</span>
+        <div class="segmented" role="group" aria-label="drum toggles">
+          <button id="drum-quantize" class="active">quantize</button>
+          <button id="drum-record" class="active">record</button>
+        </div>
+        <button id="drum-clear">clear</button>
+      </div>
+      <div class="backpanel" id="feed-back">
+        <span id="feed-note">feed the companion</span>
+        <button id="feed-mic">mic</button>
+        <button id="feed-resample">resample</button>
+        <label id="feed-file-label">file<input id="feed-file" type="file" accept="audio/*" hidden></label>
       </div>
     </section>
 
