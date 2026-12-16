@@ -1,0 +1,9 @@
+{
+  "euclidean clip": {
+    "body": [
+      "clip ${1:name} gen euclidean hits ${2:5} steps ${3:16} seed ${4:1} note ${5:36}$0"
+    ],
+    "description": "a generated euclidean clip",
+    "prefix": "euclid"
+  }
+}

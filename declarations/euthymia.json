@@ -1,0 +1,433 @@
+{
+  "bacchus": 1,
+  "language": {
+    "name": "euthymia",
+    "version": "0.1",
+    "fileExtensions": [
+      ".euthymia"
+    ],
+    "comment": "#"
+  },
+  "vocabulary": {
+    "prims": [
+      {
+        "name": "euclidean",
+        "description": "euclidean rhythm generator: hits spread as evenly as possible across steps. generation is the program layer's first job.",
+        "slots": [
+          {
+            "name": "hits",
+            "type": "int",
+            "description": "number of on-steps",
+            "default": 3,
+            "range": {
+              "min": 0,
+              "max": 64
+            },
+            "step": 1
+          },
+          {
+            "name": "steps",
+            "type": "int",
+            "description": "pattern length in steps",
+            "default": 16,
+            "range": {
+              "min": 1,
+              "max": 64
+            },
+            "step": 1
+          },
+          {
+            "name": "rotate",
+            "type": "int",
+            "description": "rotate the pattern by this many steps",
+            "default": 0,
+            "range": {
+              "min": -64,
+              "max": 64
+            },
+            "step": 1
+          },
+          {
+            "name": "seed",
+            "type": "int",
+            "description": "seed, recorded in provenance even when unused",
+            "default": 1,
+            "range": {
+              "min": 0
+            },
+            "step": 1
+          },
+          {
+            "name": "note",
+            "type": "int",
+            "description": "midi note for on-steps",
+            "default": 36,
+            "range": {
+              "min": 0,
+              "max": 127
+            },
+            "step": 1
+          },
+          {
+            "name": "vel",
+            "type": "float",
+            "description": "velocity for on-steps",
+            "default": 0.9,
+            "range": {
+              "min": 0,
+              "max": 1
+            },
+            "step": 0.05
+          }
+        ]
+      },
+      {
+        "name": "prob",
+        "description": "seeded probability generator: each step fires with the given density. deterministic per seed, always.",
+        "slots": [
+          {
+            "name": "density",
+            "type": "float",
+            "description": "probability a step fires",
+            "default": 0.4,
+            "range": {
+              "min": 0,
+              "max": 1
+            },
+            "step": 0.05
+          },
+          {
+            "name": "steps",
+            "type": "int",
+            "description": "pattern length in steps",
+            "default": 16,
+            "range": {
+              "min": 1,
+              "max": 64
+            },
+            "step": 1
+          },
+          {
+            "name": "seed",
+            "type": "int",
+            "description": "rng seed; same seed, same pattern",
+            "default": 1,
+            "range": {
+              "min": 0
+            },
+            "step": 1
+          },
+          {
+            "name": "notes",
+            "type": "string",
+            "description": "comma-separated midi notes cycled across on-steps, e.g. 36,39,43",
+            "default": ""
+          },
+          {
+            "name": "note",
+            "type": "int",
+            "description": "single midi note when notes is absent",
+            "default": 36,
+            "range": {
+              "min": 0,
+              "max": 127
+            },
+            "step": 1
+          },
+          {
+            "name": "vel",
+            "type": "float",
+            "description": "velocity for on-steps",
+            "default": 0.9,
+            "range": {
+              "min": 0,
+              "max": 1
+            },
+            "step": 0.05
+          }
+        ]
+      },
+      {
+        "name": "rotate",
+        "description": "transform: rotate a pattern by N steps. pattern in, pattern out.",
+        "slots": [
+          {
+            "name": "by",
+            "type": "int",
+            "description": "steps to rotate by",
+            "default": 1,
+            "range": {
+              "min": -64,
+              "max": 64
+            },
+            "step": 1
+          }
+        ]
+      },
+      {
+        "name": "invert",
+        "description": "transform: flip on and off steps.",
+        "slots": []
+      },
+      {
+        "name": "thin",
+        "description": "transform: keep each on-step with the given probability, seeded.",
+        "slots": [
+          {
+            "name": "keep",
+            "type": "float",
+            "description": "probability an on-step survives",
+            "default": 0.7,
+            "range": {
+              "min": 0,
+              "max": 1
+            },
+            "step": 0.05
+          },
+          {
+            "name": "seed",
+            "type": "int",
+            "description": "rng seed",
+            "default": 1,
+            "range": {
+              "min": 0
+            },
+            "step": 1
+          }
+        ]
+      }
+    ],
+    "catalogs": [
+      {
+        "name": "roles",
+        "resolution": "namespaced",
+        "unknown": "warning",
+        "entries": [
+          "instrument",
+          "effect",
+          "controller",
+          "recorder",
+          "translator"
+        ],
+        "open": false
+      },
+      {
+        "name": "ports",
+        "resolution": "namespaced",
+        "unknown": "warning",
+        "entries": [
+          "audio",
+          "control",
+          "visual"
+        ],
+        "open": false
+      },
+      {
+        "name": "modes",
+        "resolution": "namespaced",
+        "unknown": "warning",
+        "entries": [
+          "authored",
+          "accompanying"
+        ],
+        "open": false
+      }
+    ]
+  },
+  "keywords": [
+    {
+      "name": "tempo",
+      "description": "project tempo in bpm",
+      "usage": "tempo 120"
+    },
+    {
+      "name": "meter",
+      "description": "beats per bar over beat unit",
+      "usage": "meter 4/4"
+    },
+    {
+      "name": "grid",
+      "description": "steps per bar, the grid-time quantum",
+      "usage": "grid 16"
+    },
+    {
+      "name": "scene",
+      "description": "starts a scene in the scene grid; following tracks belong to it",
+      "usage": "scene intro"
+    },
+    {
+      "name": "track",
+      "description": "a track in the current scene, with role and port type",
+      "usage": "track drums role instrument port audio"
+    },
+    {
+      "name": "clip",
+      "description": "a clip on the current track: literal steps, a generator, or a definition use",
+      "usage": "clip kick steps x...x... note 36"
+    },
+    {
+      "name": "gen",
+      "description": "clip is generated by a program-layer prim",
+      "usage": "clip hats gen euclidean hits 7 steps 16"
+    },
+    {
+      "name": "then",
+      "description": "chain a transform onto a generated clip",
+      "usage": "clip c gen euclidean hits 3 steps 8 then rotate by 1"
+    },
+    {
+      "name": "use",
+      "description": "instantiate a named definition, optionally overriding slots",
+      "usage": "clip snare use groove hits 7"
+    },
+    {
+      "name": "def",
+      "description": "named definition: abstraction, third in the ranking",
+      "usage": "def groove gen euclidean hits 5 steps 16 note 38"
+    },
+    {
+      "name": "override",
+      "description": "delta edit over generated material; survives regeneration",
+      "usage": "override hats step 0 off"
+    },
+    {
+      "name": "param",
+      "description": "recorded parameter values with provenance; never controller positions",
+      "usage": "param cutoff track drums points 0:0.2 8:0.8 source xy binding x=cutoff:0..1"
+    },
+    {
+      "name": "launch",
+      "description": "scene launch; launches precipitate into the timeline capture",
+      "usage": "launch intro bars 4"
+    },
+    {
+      "name": "steps",
+      "description": "literal step pattern, x on and . off",
+      "usage": "clip kick steps x...x..."
+    },
+    {
+      "name": "mode",
+      "description": "visual clip mode: authored or accompanying",
+      "usage": "clip glow mode accompanying gen prob density 0.4 steps 16"
+    }
+  ],
+  "contexts": {
+    "document": {
+      "statements": [
+        "keyword-led"
+      ],
+      "prims": "all",
+      "nesting": []
+    }
+  },
+  "statementShapes": [
+    {
+      "id": "keyword-led",
+      "spelling": {
+        "leading": "keyword:clip",
+        "slotPairs": "space",
+        "example": "clip hats gen euclidean hits 7 steps 16"
+      },
+      "contexts": [
+        "document"
+      ],
+      "trailing": [],
+      "docs": {
+        "description": "one statement per line, keyword-led; slot pairs are space-separated name value",
+        "example": "clip hats gen euclidean hits 7 steps 16 seed 7 note 42"
+      }
+    }
+  ],
+  "definitions": {
+    "order": "define-before-use",
+    "namespace": [
+      "single"
+    ],
+    "shadowPrims": "warn",
+    "maxDepth": 3,
+    "maxExpanded": 20
+  },
+  "reuse": {
+    "policy": "flat-copy",
+    "args": [
+      "placeholder"
+    ],
+    "externalResolver": false,
+    "resolutionOrder": "user>global"
+  },
+  "validate": {
+    "unit": "clips",
+    "dryRun": "resolve"
+  },
+  "docs": {
+    "syntax": "one statement per line. tempo/meter/grid set project ground. scene starts a scene; track adds a track to it; clip adds a clip to the current track, as literal steps, gen <prim> <slot> <value>..., or use <def>. then chains transforms. override records a delta over generated material. param records parameter values with provenance. launch schedules scenes; launches capture into the timeline. the score layer is isomorphic with touch; the program layer (gen/then/def) is the superset touch cannot easily express."
+  },
+  "editor": {
+    "scopeName": "source.euthymia",
+    "grammarName": "euthymia",
+    "scopeSuffix": "euthymia",
+    "fileTypes": [
+      "euthymia"
+    ],
+    "uuid": "642cb4db-48f0-5a8b-a7e7-9ed00b8c844c",
+    "rules": [
+      {
+        "id": "comment",
+        "builtin": "comment",
+        "scope": "comment.line.number-sign"
+      },
+      {
+        "id": "keyword",
+        "vocabulary": "keywords",
+        "scope": "keyword.control"
+      },
+      {
+        "id": "prim",
+        "vocabulary": "prims",
+        "scope": "entity.name.function"
+      },
+      {
+        "id": "parameter",
+        "vocabulary": "slots",
+        "scope": "variable.parameter"
+      },
+      {
+        "id": "number",
+        "patterns": [
+          {
+            "builtin": "number",
+            "scope": "constant.numeric",
+            "number": {
+              "fraction": true
+            }
+          }
+        ]
+      }
+    ],
+    "snippets": [
+      {
+        "name": "euclidean clip",
+        "prefix": "euclid",
+        "body": [
+          "clip ${1:name} gen euclidean hits ${2:5} steps ${3:16} seed ${4:1} note ${5:36}$0"
+        ],
+        "description": "a generated euclidean clip"
+      }
+    ]
+  },
+  "prompt": {
+    "intro": "You write euthymia score DSL. Syntax:",
+    "rules": "RULES: use only generator/transform names and slot names from this registry. one statement per line. scenes contain tracks, tracks contain clips. generated clips carry provenance; overrides are deltas that survive regeneration.",
+    "primStyle": "slots",
+    "keywords": "full",
+    "enums": "full"
+  },
+  "registry": {
+    "primsKey": "generators",
+    "slotsKey": "slots",
+    "keywordsKey": "keywords",
+    "syntaxKey": "dsl_syntax",
+    "versionKey": "version",
+    "versionForm": "string"
+  }
+}
