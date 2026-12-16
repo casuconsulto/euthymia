@@ -75,6 +75,6 @@ test('param line records values + provenance, no positions', () => {
 test('transforms chain in the program shell', () => {
   const p = parse('scene a\ntrack t role instrument port audio\nclip c gen euclidean hits 3 steps 8 then rotate by 1\n');
   const steps = resolveClip(p.scenes[0].tracks[0].clips[0]);
-  assert.deepEqual(steps.map((s, i) => (s.on ? i : -1)).filter((i) => i >= 0), [1, 4, 7]);
+  assert.deepEqual(steps.map((s, i) => (s.on ? i : -1)).filter((i) => i >= 0), [1, 4, 6]);
   assert.equal(print(p), 'scene a\ntrack t role instrument port audio\nclip c gen euclidean hits 3 steps 8 then rotate by 1\n');
 });

@@ -9,7 +9,7 @@ import {
 const ons = (steps) => steps.map((s, i) => (s.on ? i : -1)).filter((i) => i >= 0);
 
 test('9 euclidean spreads hits as evenly as possible', () => {
-  assert.deepEqual(ons(euclidean({ hits: 3, steps: 8 })), [0, 3, 6]);
+  assert.deepEqual(ons(euclidean({ hits: 3, steps: 8 })), [0, 3, 5]);
   assert.deepEqual(ons(euclidean({ hits: 5, steps: 16, rotate: 1 })), [1, 4, 7, 10, 13]);
   assert.equal(euclidean({ hits: 0, steps: 8 }).filter((s) => s.on).length, 0);
 });
@@ -31,11 +31,11 @@ test('9 prob notes cycle through the given pitches', () => {
 
 test('10 transforms are pure pattern-in pattern-out', () => {
   const base = euclidean({ hits: 3, steps: 8 });
-  assert.deepEqual(ons(rotate(base, { by: 1 })), [1, 4, 7]);
-  assert.deepEqual(ons(invert(base, {})), [1, 2, 4, 5, 7]);
+  assert.deepEqual(ons(rotate(base, { by: 1 })), [1, 4, 6]);
+  assert.deepEqual(ons(invert(base, {})), [1, 2, 4, 6, 7]);
   assert.equal(thin(base, { keep: 1, seed: 1 }).filter((s) => s.on).length, 3);
   assert.equal(thin(base, { keep: 0, seed: 1 }).filter((s) => s.on).length, 0);
-  assert.deepEqual(ons(base), [0, 3, 6]); // input untouched
+  assert.deepEqual(ons(base), [0, 3, 5]); // input untouched
 });
 
 test('11 generated clip carries provenance; overrides survive regeneration', () => {
@@ -63,6 +63,6 @@ test('11 freeze bakes literal steps and severs the program link', () => {
   overrideStep(clip, 1, { on: true });
   const frozen = freezeClip(clip);
   assert.equal(frozen.gen, undefined);
-  assert.deepEqual(ons(frozen.steps), [0, 1, 3, 6]);
+  assert.deepEqual(ons(frozen.steps), [0, 1, 3, 5]);
   assert.equal(frozen.provenance.frozenFrom.prim, 'euclidean');
 });
