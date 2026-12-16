@@ -21,6 +21,10 @@ with "both" — equal compositional material and performance accompaniment —
 and decided field-guide publishing is public under username, with a
 community board for microsocial updates as the discovery surface.
 
+amended again 2026-12-15 ~23:51 cst: oz chose the implementation slice —
+slice 1 is the substrate + DSL core, gadgets after — over tacitus's lean
+of the first sixty seconds playable end to end.
+
 status: design capture. no implementation was authorized or started in the
 riff. attributions matter throughout: oz's decisions are marked as his,
 tacitus's proposals are marked as proposals, and open questions stay open
@@ -547,7 +551,9 @@ the mobile/desktop ecosystem and its round trip.
   guts wearing a new gadget face (tacitus's lean — gadgets in the box
   don't carry résumés), or a new peculiar object that merely shares the
   guts?
-- implementation slice, platform, and repository/deployment shape. nothing
+- platform and repository/deployment shape. the implementation slice is
+  decided (oz, 2026-12-15 23:51 cst): slice 1 is the substrate + DSL
+  core, gadgets after, over tacitus's first-sixty-seconds lean. nothing
   is authorized to build yet; this spec is the capture oz asked for.
 
 ## 14. provenance
@@ -592,8 +598,12 @@ answered the visual equality question "both" — equal material and
 accompaniment — and decided field-guide publishing is public under
 username with a community board of ~250-character microsocial updates
 (@username/entry links with context) as the user-generated, non-feed
-discovery surface. implementation slice was opened next and is still
-open.
+discovery surface. implementation slice was opened next.
+
+slice amendment (2026-12-15 23:51 cst, same side chat): oz chose slice 1
+as the substrate + DSL core with gadgets after, over tacitus's lean of
+the first sixty seconds playable end to end. build authorization itself
+has not been given; this amendment captures the slice decision only.
 
 tacitus's contributions, marked as proposals where oz did not adopt them,
 include the isomorphic-core/programmatic-shell architecture, override and
