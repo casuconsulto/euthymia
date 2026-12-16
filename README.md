@@ -9,7 +9,7 @@ euthymia is supposed to be the human default affect, and that default
 should be curiosity and intrigue. most software defaults to a settings
 screen. this one defaults to poking the gadget to see what it does.
 
-## status: slice 2 built (first gadget faces) on slice 1 (substrate + DSL core)
+## status: slice 3 built (drum pads + companion) on slices 1-2
 
 design capture is [SPEC.md](SPEC.md), with oz's decisions, tacitus's
 proposals, and open questions attributed separately. slice 1 was oz's
@@ -62,12 +62,32 @@ variables/conditionals) adds the first faces:
 - preview only, never prod: euthymia.preview.casuconsulto.click via the
   deploy driver. under-development pill on the preview.
 
-no piano/drum/visual gadgets, no recorder/notepad, no field guides yet.
+slice 3 (oz's choice 2026-12-16, over persistence/shareable state)
+opens the ajar compartment:
+
+- `src/drums.mjs` — pure drum logic: eight voices with per-voice
+  parameter space (pitch/decay/tone/trim), companion as source gadget
+  (synthesized primary; sampled face undiscovered until fed a
+  recording of your own — tacitus's gloss on oz's effort decision),
+  pads as controller pointed at any trigger-speaking target (seam
+  proven in tests), velocity from pressure with position fallback,
+  hits recorded as triggers + provenance into drum clips (never pad
+  state), quantize toggle, xy rebind to companion tone/decay.
+- web face: 2x4 pads (multitouch, light on hit and playback),
+  synthesized percussive voices in web audio, drum track seeded in
+  both scenes and precipitating into the fossil, feed paths — mic,
+  resample the box output, file picker + drag-and-drop — any of which
+  reveals the sampled face. xy target toggle pulse/drums.
+- dsl vocabulary grew (voice/hit keywords, voices catalog) in the
+  bacchus declaration; generated artifacts regenerated, drift green.
+
+no piano/visual gadgets, no recorder/notepad, no field guides yet.
+sampled buffers live in memory only; name + source serialize.
 
 ## running
 
 ```sh
-npm test          # node --test, 38 tests
+npm test          # node --test, 46 tests
 python3 -m http.server 8931   # then open localhost:8931 (the face)
 npm run proof     # writes proof.wav, prints scheduled events
 npm run regen     # regenerate bacchus artifacts (needs go + bacchus-nauer)
@@ -81,4 +101,5 @@ the locations. a test tripwires the declaration hash so stale generated
 artifacts fail loudly.
 
 feature lists and test-case mapping: [docs/slice-1.md](docs/slice-1.md),
-[docs/slice-2.md](docs/slice-2.md).
+[docs/slice-2.md](docs/slice-2.md),
+[docs/slice-3.md](docs/slice-3.md).
