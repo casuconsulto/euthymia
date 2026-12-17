@@ -5,6 +5,7 @@
 // import opens a copy, fork before clobber. pure logic here; storage
 // (indexeddb/localstorage) is the web shell's thin job.
 import { makeCompanion } from './drums.mjs';
+import { ensurePiano } from './piano.mjs';
 
 export const BOX_VERSION = 1;
 // honest url budget: beyond this many fragment chars some browsers/
@@ -86,6 +87,9 @@ export function deserializeBox(payload) {
     }
     project.companion = companion;
   }
+  // a pre-piano box gains the gadget (slice 5): default scale state,
+  // empty keys track per scene; existing piano state rides as data
+  ensurePiano(project);
   return {
     kind: 'euthymia-box',
     version: BOX_VERSION,

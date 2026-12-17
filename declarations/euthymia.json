@@ -2,7 +2,7 @@
   "bacchus": 1,
   "language": {
     "name": "euthymia",
-    "version": "0.2",
+    "version": "0.3",
     "fileExtensions": [
       ".euthymia"
     ],
@@ -247,6 +247,30 @@
           "shaker"
         ],
         "open": false
+      },
+      {
+        "name": "scales",
+        "resolution": "namespaced",
+        "unknown": "warning",
+        "entries": [
+          "ionian",
+          "dorian",
+          "phrygian",
+          "lydian",
+          "mixolydian",
+          "aeolian",
+          "locrian",
+          "harmonic-minor",
+          "melodic-minor",
+          "major-pentatonic",
+          "minor-pentatonic",
+          "blues",
+          "whole-tone",
+          "diminished",
+          "chromatic",
+          "custom"
+        ],
+        "open": false
       }
     ]
   },
@@ -335,6 +359,21 @@
       "name": "hit",
       "description": "a drum trigger recorded into a drum clip, with provenance",
       "usage": "hit kick step 0 vel 1 source drum-pads"
+    },
+    {
+      "name": "piano",
+      "description": "piano gadget state: scale (back-panel name), root pitch class, octave, explicit tone set; front panel shows the ring constellation, never names",
+      "usage": "piano scale dorian root 2 octave 0 tones 0,2,3,5,7,9,10"
+    },
+    {
+      "name": "notes",
+      "description": "clip holds recorded pitches (piano), note lines follow",
+      "usage": "clip keys notes"
+    },
+    {
+      "name": "note",
+      "description": "a pitch recorded into a note clip, with provenance and the scale/root it was played under; never key coordinates",
+      "usage": "note 62 step 0 vel 0.9 len 2 source piano scale dorian root 2"
     }
   ],
   "contexts": {
@@ -386,7 +425,7 @@
     "dryRun": "resolve"
   },
   "docs": {
-    "syntax": "one statement per line. tempo/meter/grid set project ground. scene starts a scene; track adds a track to it; clip adds a clip to the current track, as literal steps, gen <prim> <slot> <value>..., or use <def>. then chains transforms. override records a delta over generated material. param records parameter values with provenance. launch schedules scenes; launches capture into the timeline. the score layer is isomorphic with touch; the program layer (gen/then/def) is the superset touch cannot easily express. voice lines state the percussive companion (per-voice pitch/decay/tone, source synth or sample with the fed recording named). clip <name> drums holds hit lines: triggers with step, velocity, provenance."
+    "syntax": "one statement per line. tempo/meter/grid set project ground. scene starts a scene; track adds a track to it; clip adds a clip to the current track, as literal steps, gen <prim> <slot> <value>..., or use <def>. then chains transforms. override records a delta over generated material. param records parameter values with provenance. launch schedules scenes; launches capture into the timeline. the score layer is isomorphic with touch; the program layer (gen/then/def) is the superset touch cannot easily express. voice lines state the percussive companion (per-voice pitch/decay/tone, source synth or sample with the fed recording named). clip <name> drums holds hit lines: triggers with step, velocity, provenance. piano states the piano gadget (scale/root/octave/tones; names are back-panel vocabulary, the front panel is a twelve-dot ring). clip <name> notes holds note lines: pitches with step, velocity, length, provenance."
   },
   "editor": {
     "scopeName": "source.euthymia",

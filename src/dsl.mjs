@@ -8,6 +8,7 @@ import { suggest } from '../vendor/bacchus-driver.mjs';
 import { createProject, addScene, addTrack, addClip, recordParam } from './substrate.mjs';
 import { makeGeneratedClip, overrideStep } from './generate.mjs';
 import { makeCompanion, makeDrumClip, recordHit, feedCompanion, setVoiceParam, VOICE_IDS } from './drums.mjs';
+import { makePiano, makeNoteClip, recordNote, SCALE_IDS } from './piano.mjs';
 
 const primByName = new Map(TABLES.prims.map((p) => [p.name, p]));
 export const GENERATOR_NAMES = ['euclidean', 'prob'];
@@ -122,6 +123,22 @@ export function parse(text) {
         }
         break;
       }
+      case 'piano': {
+        // piano scale <name> root <pc> octave <n> tones <csv> — exact
+        // names live here and on the back panel, never the front (oz)
+        const pairs = {};
+        for (let i = 0; i < rest.length; i += 2) pairs[rest[i]] = rest[i + 1];
+        if (pairs.scale !== 'custom' && !SCALE_IDS.includes(pairs.scale)) {
+          throw teachingError('scale', pairs.scale, [...SCALE_IDS, 'custom']);
+        }
+        project.piano = makePiano({
+          scale: pairs.scale,
+          root: Number(pairs.root ?? 0),
+          octave: Number(pairs.octave ?? 0),
+          tones: pairs.tones ? pairs.tones.split(',').map(Number) : undefined,
+        });
+        break;
+      }
       case 'scene': scene = addScene(project, rest[0]); track = null; break;
       case 'track': {
         if (!scene) throw new Error('track outside a scene');
@@ -151,6 +168,9 @@ export function parse(text) {
         } else if (body[0] === 'drums') {
           clip = makeDrumClip(name);
           if (mode) clip.mode = mode;
+        } else if (body[0] === 'notes') {
+          clip = makeNoteClip(name);
+          if (mode) clip.mode = mode;
         } else if (body[0] === 'gen') {
           clip = makeGeneratedClip({ name, mode, gen: parseGen(body.slice(1)) });
         } else if (body[0] === 'use') {
@@ -162,7 +182,7 @@ export function parse(text) {
           clip = makeGeneratedClip({ name, mode, gen, provenance: { fromDef: defName } });
           clip.use = { def: defName, overrides: parseSlots(gen.prim, body.slice(2)) };
         } else {
-          throw new Error(`clip ${name}: expected steps, drums, gen, or use`);
+          throw new Error(`clip ${name}: expected steps, drums, notes, gen, or use`);
         }
         addClip(track, clip);
         clipsByName.set(name, clip);
@@ -178,6 +198,22 @@ export function parse(text) {
         recordHit(clip, {
           voice: rest[0], at: Number(pairs.step), vel: Number(pairs.vel ?? 0.9),
           quantize: false, source: pairs.source ?? 'drum-pads',
+        });
+        break;
+      }
+      case 'note': {
+        // note <midi> step <n> vel <n> len <n> source <src> [scale <name> root <pc>]
+        // into the most recent note clip; pitches + provenance, never
+        // key coordinates
+        const clip = [...clipsByName.values()].reverse().find((c) => c.notes);
+        if (!clip) throw new Error('note outside a note clip');
+        const pairs = {};
+        for (let i = 1; i < rest.length; i += 2) pairs[rest[i]] = rest[i + 1];
+        recordNote(clip, {
+          midi: Number(rest[0]), at: Number(pairs.step),
+          vel: Number(pairs.vel ?? 0.9), len: Number(pairs.len ?? 2),
+          quantize: false, source: pairs.source ?? 'piano',
+          piano: pairs.scale ? { scale: pairs.scale, root: Number(pairs.root ?? 0) } : null,
         });
         break;
       }
@@ -260,6 +296,10 @@ export function print(project) {
       lines.push(line);
     }
   }
+  if (project.piano) {
+    const p = project.piano;
+    lines.push(`piano scale ${p.scale} root ${p.root} octave ${p.octave} tones ${p.tones.join(',')}`);
+  }
   for (const scene of project.scenes) {
     lines.push(`scene ${scene.name}`);
     for (const track of scene.tracks) {
@@ -275,6 +315,13 @@ export function print(project) {
           lines.push(`clip ${clip.name} ${mode}drums`);
           for (const hit of clip.hits) {
             lines.push(`hit ${hit.voice} step ${hit.step} vel ${hit.vel} source ${hit.provenance.source}`);
+          }
+        } else if (clip.notes) {
+          lines.push(`clip ${clip.name} ${mode}notes`);
+          for (const note of clip.notes) {
+            let line = `note ${note.note} step ${note.step} vel ${note.vel} len ${note.len} source ${note.provenance.source}`;
+            if (note.provenance.scale) line += ` scale ${note.provenance.scale} root ${note.provenance.root}`;
+            lines.push(line);
           }
         } else {
           const pattern = clip.steps.map((s) => (s.on ? 'x' : '.')).join('');

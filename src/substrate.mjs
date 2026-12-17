@@ -141,6 +141,18 @@ export function resolveClip(clip) {
     }
     return steps;
   }
+  if (clip.notes) {
+    // note clip (piano, slice 5): pitches are the score; steps are a
+    // projection (loudest note at the step names the step)
+    const steps = Array.from({ length: clip.length ?? 16 }, () => ({ on: false }));
+    for (const note of clip.notes) {
+      const i = Math.floor(note.step) % steps.length;
+      if (!steps[i].on || note.vel > steps[i].vel) {
+        steps[i] = { on: true, note: note.note, vel: note.vel };
+      }
+    }
+    return steps;
+  }
   return clip.steps ?? [];
 }
 
@@ -215,6 +227,17 @@ export function captureTimeline(project) {
                 bar: startBar + bar, step: hit.step,
                 scene: scene.name, track: track.name, clip: clip.name,
                 port: track.port, voice: hit.voice, vel: hit.vel,
+              });
+            }
+            continue;
+          }
+          if (clip.notes) {
+            // piano notes fossilize as themselves, pitch named (slice 5)
+            for (const note of clip.notes) {
+              events.push({
+                bar: startBar + bar, step: note.step,
+                scene: scene.name, track: track.name, clip: clip.name,
+                port: track.port, note: note.note, vel: note.vel, len: note.len,
               });
             }
             continue;
