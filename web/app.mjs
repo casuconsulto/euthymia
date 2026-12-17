@@ -15,6 +15,12 @@ import {
   VOICES, makeCompanion, makePads, velocityFromTouch, makeDrumClip,
   recordHit, hitsAtStep, feedCompanion, applyXyToCompanion, DRUM_XY_BINDING,
 } from '../src/drums.mjs';
+import {
+  SCALES, SCALE_IDS, ROOT_NAMES, makePiano, setScale, keysFor, ringDots,
+  transpose, modeShift, toggleTone, keyVelocity, makeNoteClip,
+  recordNote, notesAtStep, toggleNoteStep, dragNoteStep,
+  keyIndexForMidi, ensurePiano,
+} from '../src/piano.mjs';
 
 // --- seed project: two scenes, generated clips, one literal fossil ---
 // a fresh box; a saved/shared box replaces it at boot (slice 4)
@@ -22,6 +28,7 @@ let project = createProject({ tempo: 112 });
 project._ground = { tempo: true, meter: true, grid: true };
 
 project.companion = makeCompanion();
+project.piano = makePiano();
 function seedDrums(hits) {
   const clip = makeDrumClip('kit');
   for (const [voice, step, vel] of hits) {
@@ -29,12 +36,20 @@ function seedDrums(hits) {
   }
   return clip;
 }
-function seedScene(name, pulseGen, bassClip, drumHits) {
+function seedKeys(notes) {
+  const clip = makeNoteClip('keys');
+  for (const [midi, step, vel, len] of notes) {
+    recordNote(clip, { midi, at: step, vel, len, source: 'seed', piano: project.piano });
+  }
+  return clip;
+}
+function seedScene(name, pulseGen, bassClip, drumHits, keyNotes) {
   const scene = addScene(project, name);
   addClip(addTrack(scene, { name: 'pulse' }),
     makeGeneratedClip({ name: 'pulse', gen: pulseGen }));
   addClip(addTrack(scene, { name: 'bass' }), bassClip);
   addClip(addTrack(scene, { name: 'drums' }), seedDrums(drumHits));
+  addClip(addTrack(scene, { name: 'keys' }), seedKeys(keyNotes));
   return scene;
 }
 seedScene('alpha',
@@ -43,14 +58,16 @@ seedScene('alpha',
   [['kick', 0, 1], ['kick', 8, 0.95], ['snare', 4, 0.9], ['snare', 12, 0.9],
    ['hat', 0, 0.5], ['hat', 2, 0.35], ['hat', 4, 0.5], ['hat', 6, 0.35],
    ['hat', 8, 0.5], ['hat', 10, 0.35], ['hat', 12, 0.5], ['openhat', 14, 0.55],
-   ['shaker', 7, 0.3], ['shaker', 15, 0.3]]);
+   ['shaker', 7, 0.3], ['shaker', 15, 0.3]],
+  [[60, 0, 0.85, 3], [64, 3, 0.7, 2], [67, 6, 0.75, 3], [64, 10, 0.65, 2], [62, 12, 0.7, 3]]);
 seedScene('beta',
   { prim: 'euclidean', slots: { hits: 3, steps: 16, rotate: 2, note: 45, vel: 0.9 } },
   { name: 'bass', literal: { note: 33, vel: 0.85 },
     steps: [...'x.....x...x.....'].map((c) => (c === 'x' ? { on: true, note: 33, vel: 0.85 } : { on: false })) },
   [['kick', 0, 1], ['kick', 7, 0.8], ['clap', 4, 0.85], ['clap', 12, 0.85],
    ['tom', 10, 0.7], ['tom', 14, 0.6], ['rim', 3, 0.5], ['rim', 11, 0.5],
-   ['hat', 2, 0.4], ['hat', 6, 0.4], ['hat', 10, 0.4], ['hat', 14, 0.4]]);
+   ['hat', 2, 0.4], ['hat', 6, 0.4], ['hat', 10, 0.4], ['hat', 14, 0.4]],
+  [[57, 0, 0.85, 4], [60, 4, 0.7, 3], [62, 8, 0.75, 3], [60, 12, 0.65, 3]]);
 
 const state = {
   view: 'grid',
@@ -61,6 +78,7 @@ const state = {
   drumVoice: 'kick',
   quantize: true,
   drumRecord: true,
+  pianoRecord: true,
   xyTarget: 'pulse',
   playing: false,
   step: -1,
@@ -106,6 +124,35 @@ function playStep(note, vel, when, trackName) {
   gain.gain.exponentialRampToValueAtTime(0.001, when + (trackName === 'bass' ? 0.42 : 0.18));
   osc.connect(gain); gain.connect(filter);
   osc.start(when); osc.stop(when + 0.5);
+}
+
+// --- piano voice: one founding voice through the shared filter, so
+// the xy pad bends keys like it bends pulse. sustained per finger.
+function startKeyVoice(midi, vel, when) {
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0, when);
+  gain.gain.linearRampToValueAtTime(0.26 * vel, when + 0.012);
+  gain.gain.setTargetAtTime(0.15 * vel, when + 0.012, 0.35);
+  gain.connect(filter);
+  const oscs = [['triangle', 0, 1], ['sawtooth', 4, 0.35]].map(([type, detune, level]) => {
+    const osc = ctx.createOscillator();
+    osc.type = type; osc.frequency.value = midiHz(midi); osc.detune.value = detune;
+    const og = ctx.createGain(); og.gain.value = level;
+    osc.connect(og); og.connect(gain); osc.start(when);
+    return osc;
+  });
+  return {
+    stop(at = ctx.currentTime) {
+      gain.gain.cancelScheduledValues(at);
+      gain.gain.setTargetAtTime(0, at, 0.06);
+      for (const osc of oscs) osc.stop(at + 0.4);
+    },
+  };
+}
+function playNote(midi, vel, when, lenSteps) {
+  const voice = startKeyVoice(midi, vel, when);
+  voice.stop(when + Math.max(0.08, lenSteps * stepDur()));
+  lightQueue.push({ midi, at: when });
 }
 
 // --- percussive companion: synthesized primary, sampled discovered --
@@ -215,6 +262,13 @@ function schedule() {
         }
         continue;
       }
+      if (clip.notes) {
+        for (const note of notesAtStep(clip, nextStep)) {
+          playNote(note.note, note.vel,
+            nextStepTime + (note.step - Math.floor(note.step)) * stepDur(), note.len);
+        }
+        continue;
+      }
       const step = resolveClip(clip)[nextStep];
       if (step?.on) playStep(step.note, step.vel ?? 0.9, nextStepTime, track.name);
     }
@@ -258,7 +312,9 @@ function frame() {
   }
   if (ctx) {
     while (lightQueue.length && lightQueue[0].at <= ctx.currentTime) {
-      lightPad(lightQueue.shift().voice);
+      const item = lightQueue.shift();
+      if (item.midi !== undefined) lightKey(item.midi);
+      else lightPad(item.voice);
     }
   }
   if (state.view === 'xy') drawXy();
@@ -331,7 +387,7 @@ function renderSeq() {
   prov.classList.toggle('literal', !clip.gen);
   prov.title = clip.gen
     ? `generated: ${clip.provenance.prim} ${JSON.stringify(clip.provenance.slots)}`
-    : 'literal steps';
+    : clip.notes ? 'recorded pitches' : 'literal steps';
   const scrub = $('#seq-scrub');
   scrub.disabled = !clip.gen;
   $('#seq-freeze').disabled = !clip.gen;
@@ -354,17 +410,22 @@ function wireStep(el) {
     const dy = startY - e.clientY;
     moved = Math.max(moved, Math.abs(dy));
     const clip = clipOf(state.scene, state.seqTrack);
+    const drag = clip.notes ? dragNoteStep : dragStep;
     if (state.dragMode === 'pitch') {
       const units = Math.round(dy / 14);
-      if (units !== lastUnits) { dragStep(clip, index, 'pitch', units - lastUnits); lastUnits = units; renderSeq(); renderDsl(); }
+      if (units !== lastUnits) { drag(clip, index, 'pitch', units - lastUnits); lastUnits = units; renderSeq(); renderDsl(); }
     } else {
       const units = dy / 160;
-      if (Math.abs(units - lastUnits) > 0.02) { dragStep(clip, index, 'velocity', units - lastUnits); lastUnits = units; renderSeq(); renderDsl(); }
+      if (Math.abs(units - lastUnits) > 0.02) { drag(clip, index, 'velocity', units - lastUnits); lastUnits = units; renderSeq(); renderDsl(); }
     }
   });
   el.addEventListener('pointerup', () => {
     if (startY != null && moved < 8) {
-      toggleStep(clipOf(state.scene, state.seqTrack), index);
+      const clip = clipOf(state.scene, state.seqTrack);
+      if (clip.notes) {
+        // tap writes a note at the current root; the keys audition it
+        toggleNoteStep(clip, index, 60 + project.piano.root + project.piano.octave * 12);
+      } else toggleStep(clip, index);
       renderAll();
     }
     startY = null;
@@ -559,6 +620,7 @@ function wirePad(el) {
 $('#drum-quantize').addEventListener('click', (e) => {
   state.quantize = !state.quantize;
   e.currentTarget.classList.toggle('active', state.quantize);
+  $('#piano-quantize').classList.toggle('active', state.quantize);
 });
 $('#drum-record').addEventListener('click', (e) => {
   state.drumRecord = !state.drumRecord;
@@ -640,9 +702,200 @@ padsEl.addEventListener('drop', (e) => {
   adoptFile(e.dataTransfer.files[0]);
 });
 
+// --- piano gadget: all white keys, graphical scales (slice 5) -------
+// front panel: constellations and teeth. names on the back panel.
+const dotPos = (interval, radius) => {
+  const angle = (interval / 12) * Math.PI * 2 - Math.PI / 2; // root at top
+  return [50 + Math.cos(angle) * radius, 50 + Math.sin(angle) * radius];
+};
+function renderPiano() {
+  const piano = project.piano;
+  $('#ring').innerHTML = ringDots(piano).map((d) => {
+    const [x, y] = dotPos(d.interval, 40);
+    return `<button class="ring-dot ${d.filled ? 'filled' : ''} ${d.isRoot ? 'root' : ''}"
+      data-interval="${d.interval}" style="left:${x}%;top:${y}%"
+      aria-label="tone ${ROOT_NAMES[d.pitchClass]}${d.isRoot ? ', root' : d.filled ? ', in scale' : ', not in scale'}"></button>`;
+  }).join('');
+  $('#scale-strip').innerHTML = SCALE_IDS.map((id) => `
+    <button class="mini-ring ${piano.scale === id ? 'active' : ''}" data-scale="${id}"
+      aria-label="scale ${id}" title="${id}">${
+      Array.from({ length: 12 }, (_, interval) => {
+        const [x, y] = dotPos(interval, 38);
+        const filled = SCALES[id].tones.includes(interval);
+        return `<i class="${interval === 0 ? 'root' : filled ? 'filled' : ''}"
+          style="left:${x}%;top:${y}%"></i>`;
+      }).join('')
+    }</button>`).join('');
+  document.querySelectorAll('.mini-ring').forEach((el) =>
+    el.addEventListener('click', () => {
+      ensureAudio();
+      setScale(project.piano, el.dataset.scale);
+      renderPiano(); renderDsl();
+    }));
+  renderKeys();
+  $('#piano-name').textContent =
+    `${piano.scale} · root ${ROOT_NAMES[piano.root]} · octave ${piano.octave > 0 ? '+' : ''}${piano.octave}`;
+  $('#piano-quantize').classList.toggle('active', state.quantize);
+  $('#piano-record').classList.toggle('active', state.pianoRecord);
+}
+const activeKeys = new Map(); // pointerId -> { index, midi, voice, recorded, startStep }
+function renderKeys() {
+  const pressed = new Set([...activeKeys.values()].map((a) => a.index));
+  $('#keys').innerHTML = keysFor(project.piano).map((k) => `
+    <button class="key ${k.isRoot ? 'root' : ''} ${pressed.has(k.index) ? 'pressed' : ''}"
+      data-index="${k.index}" data-midi="${k.midi}"
+      aria-label="key ${ROOT_NAMES[k.midi % 12]}${Math.floor(k.midi / 12) - 1}${k.isRoot ? ', root' : ''}">
+      ${k.isRoot ? '<span class="notch"></span>' : ''}
+    </button>`).join('');
+}
+function lightKey(midi) {
+  const index = keyIndexForMidi(project.piano, midi);
+  if (index === null) return; // pitch not present under current scale
+  const el = document.querySelector(`.key[data-index="${index}"]`);
+  if (!el) return;
+  el.classList.add('lit');
+  setTimeout(() => el.classList.remove('lit'), 160);
+}
+function keyOn(pointerId, index, vel) {
+  const key = keysFor(project.piano)[index];
+  if (!key) return;
+  ensureAudio();
+  const voice = startKeyVoice(key.midi, vel, ctx.currentTime);
+  let recorded = null;
+  if (state.playing && state.pianoRecord) {
+    // record the pitch + provenance, never the key coordinate
+    recorded = recordNote(clipOf(state.scene, 'keys'), {
+      midi: key.midi, at: state.pos ?? 0, vel, len: 2,
+      quantize: state.quantize, piano: project.piano,
+    });
+    renderScenes(); renderDsl();
+  }
+  activeKeys.set(pointerId, { index, midi: key.midi, voice, recorded, startPos: state.pos ?? 0 });
+  renderKeys();
+}
+function keyOff(pointerId) {
+  const active = activeKeys.get(pointerId);
+  if (!active) return;
+  active.voice.stop();
+  if (active.recorded && state.playing) {
+    // held length becomes the note's length, in steps
+    let held = (state.pos ?? 0) - active.startPos;
+    if (held < 0) held += 16;
+    active.recorded.len = Math.min(16, Math.max(0.5, Math.round(held * 2) / 2 || 0.5));
+    renderDsl();
+  }
+  activeKeys.delete(pointerId);
+  renderKeys();
+}
+const keysEl = $('#keys');
+function keyAtPoint(e) {
+  const r = keysEl.getBoundingClientRect();
+  const count = keysFor(project.piano).length;
+  const index = Math.floor(((e.clientX - r.left) / r.width) * count);
+  return {
+    index: Math.min(count - 1, Math.max(0, index)),
+    y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)),
+  };
+}
+keysEl.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  keysEl.setPointerCapture(e.pointerId);
+  const { index, y } = keyAtPoint(e);
+  keyOn(e.pointerId, index, keyVelocity({ pressure: e.pressure, y }));
+});
+keysEl.addEventListener('pointermove', (e) => {
+  const active = activeKeys.get(e.pointerId);
+  if (!active) return;
+  const { index, y } = keyAtPoint(e);
+  if (index !== active.index) { // glissando: slide to the next tooth
+    keyOff(e.pointerId);
+    keyOn(e.pointerId, index, keyVelocity({ pressure: e.pressure, y }));
+  }
+});
+keysEl.addEventListener('pointerup', (e) => keyOff(e.pointerId));
+keysEl.addEventListener('pointercancel', (e) => keyOff(e.pointerId));
+
+// ring gestures (tacitus proposals): drag rotates = transpose, tap a
+// filled dot re-roots (mode shift), tap empty adds a tone, long-press
+// filled removes it. the root dot is the landmark; it stays.
+const ringEl = $('#ring');
+let ringGesture = null;
+const ringAngle = (e) => {
+  const r = ringEl.getBoundingClientRect();
+  return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2));
+};
+ringEl.addEventListener('pointerdown', (e) => {
+  ensureAudio();
+  ringEl.setPointerCapture(e.pointerId);
+  const interval = e.target.dataset?.interval !== undefined
+    ? Number(e.target.dataset.interval) : null;
+  ringGesture = {
+    interval, angle: ringAngle(e), acc: 0, moved: false, consumed: false,
+    timer: setTimeout(() => {
+      if (ringGesture && !ringGesture.moved && interval !== null && interval !== 0
+        && project.piano.tones.includes(interval)) {
+        toggleTone(project.piano, interval);
+        ringGesture.consumed = true;
+        renderPiano(); renderDsl();
+      }
+    }, 500),
+  };
+});
+ringEl.addEventListener('pointermove', (e) => {
+  if (!ringGesture) return;
+  const angle = ringAngle(e);
+  let delta = angle - ringGesture.angle;
+  if (delta > Math.PI) delta -= Math.PI * 2;
+  if (delta < -Math.PI) delta += Math.PI * 2;
+  ringGesture.angle = angle;
+  ringGesture.acc += delta;
+  const step = Math.PI / 6; // one semitone of rotation
+  while (Math.abs(ringGesture.acc) >= step) {
+    const dir = Math.sign(ringGesture.acc);
+    transpose(project.piano, dir);
+    ringGesture.acc -= dir * step;
+    ringGesture.moved = true;
+    renderPiano(); renderDsl();
+  }
+});
+const ringUp = () => {
+  if (!ringGesture) return;
+  clearTimeout(ringGesture.timer);
+  const { interval, moved, consumed } = ringGesture;
+  ringGesture = null;
+  if (moved || consumed || interval === null || interval === 0) return;
+  if (project.piano.tones.includes(interval)) modeShift(project.piano, interval);
+  else toggleTone(project.piano, interval);
+  renderPiano(); renderDsl();
+};
+ringEl.addEventListener('pointerup', ringUp);
+ringEl.addEventListener('pointercancel', ringUp);
+$('#oct-down').addEventListener('click', () => {
+  project.piano.octave = Math.max(-2, project.piano.octave - 1);
+  renderPiano(); renderDsl();
+});
+$('#oct-up').addEventListener('click', () => {
+  project.piano.octave = Math.min(2, project.piano.octave + 1);
+  renderPiano(); renderDsl();
+});
+$('#piano-quantize').addEventListener('click', () => {
+  state.quantize = !state.quantize;
+  $('#drum-quantize').classList.toggle('active', state.quantize);
+  renderPiano();
+});
+$('#piano-record').addEventListener('click', () => {
+  state.pianoRecord = !state.pianoRecord;
+  renderPiano();
+});
+$('#piano-clear').addEventListener('click', () => {
+  clipOf(state.scene, 'keys').notes = [];
+  renderScenes(); renderDsl();
+});
+$('#piano-compartment').addEventListener('click', () => { ensureAudio(); setView('piano'); });
+
 // --- dsl view: representation of what is visually present -------------
 function renderDsl() { $('#dsl-text').textContent = print(project); }
-function renderAll() { renderScenes(); renderSeq(); renderPads(); renderFossil(); renderDsl(); }
+function renderAll() { renderScenes(); renderSeq(); renderPads(); renderPiano(); renderFossil(); renderDsl(); }
 
 // --- opening: thin first sixty seconds, skip always available --------
 const openingLines = {
@@ -740,7 +993,8 @@ const uiSnapshot = () => ({
   scene: state.scene, view: state.view, opening: state.opening,
   seqTrack: state.seqTrack, dragMode: state.dragMode,
   drumVoice: state.drumVoice, quantize: state.quantize,
-  drumRecord: state.drumRecord, xyTarget: state.xyTarget,
+  drumRecord: state.drumRecord, pianoRecord: state.pianoRecord,
+  xyTarget: state.xyTarget,
 });
 const currentBox = () => serializeBox(project, uiSnapshot(), Object.fromEntries(samplesData));
 
@@ -794,6 +1048,7 @@ async function loadSaved() {
 function applyBox(box, { keepOpening = false } = {}) {
   project = box.project;
   project.companion ??= makeCompanion();
+  ensurePiano(project); // dsl imports may arrive pre-piano
   recorder = makeXyRecorder(project, { track: 'pulse' });
   samplesData.clear(); sampleBuffers.clear();
   for (const [voice, sample] of Object.entries(box.samples ?? {})) {

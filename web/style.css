@@ -243,3 +243,76 @@ button.compartment { cursor: pointer; font: inherit; }
   background: #22391a; color: #c8ffb0; border: 1px solid #9fe870;
 }
 #fork-keep { background: #10160f; color: #a9c39f; border-color: #2a3a24; }
+
+/* piano gadget (slice 5): all white keys, graphical scales only.
+   front panel speaks constellations; names live on the back panel. */
+.tab { min-width: 40px; }
+@media (max-width: 430px) {
+  .tab { min-width: 38px; font-size: 17px; }
+  #play { width: 44px; height: 44px; }
+  #now { font-size: 14px; }
+}
+.scene .mini.keys i.on { background: #f2ead8; }
+#piano-top { display: flex; gap: 12px; align-items: stretch; }
+#ring {
+  position: relative; flex: none; width: 168px; height: 168px;
+  border-radius: 50%; border: 1px solid #2a3a24; touch-action: none;
+  background: radial-gradient(circle at 50% 50%, #121a10 0, #0c100c 72%);
+  cursor: grab;
+}
+#ring::after {
+  content: "♩"; position: absolute; inset: 0; display: grid;
+  place-items: center; color: #54684d; font-size: 26px; pointer-events: none;
+}
+.ring-dot {
+  position: absolute; width: 30px; height: 30px; margin: -15px;
+  border-radius: 50%; border: 1px solid #3d5c2a; padding: 0;
+  background: transparent; cursor: pointer;
+}
+.ring-dot::after {
+  content: ""; position: absolute; inset: 9px; border-radius: 50%;
+  border: 1px solid #54684d;
+}
+.ring-dot.filled::after { background: #9fe870; border-color: #9fe870; box-shadow: 0 0 10px #9fe87088; }
+.ring-dot.root::after { background: #ff7ad9; border-color: #ff7ad9; box-shadow: 0 0 12px #ff7ad988; }
+.ring-dot.root { border-color: #ff7ad9; }
+#scale-strip {
+  flex: 1; display: grid; grid-template-columns: repeat(5, 1fr);
+  gap: 6px; align-content: center; min-width: 0;
+}
+.mini-ring {
+  position: relative; aspect-ratio: 1; min-height: 44px; border-radius: 12px;
+  border: 1px solid #2a3a24; background: #10160f; cursor: pointer; padding: 0;
+}
+.mini-ring.active { border-color: #9fe870; box-shadow: 0 0 0 1px #9fe870; }
+.mini-ring i {
+  position: absolute; width: 5px; height: 5px; margin: -2.5px;
+  border-radius: 50%; border: 1px solid #54684d;
+}
+.mini-ring i.filled { background: #9fe870; border-color: #9fe870; }
+.mini-ring i.root { background: #ff7ad9; border-color: #ff7ad9; }
+#keys {
+  flex: 1; display: flex; gap: 3px; min-height: 0; touch-action: none;
+  border-radius: 16px; padding: 6px; background: #0c100c;
+  border: 1px solid #2a3a24;
+}
+.key {
+  flex: 1 1 0; min-width: 0; border: 1px solid #b9b2a0; padding: 0;
+  border-radius: 4px 4px 10px 10px; cursor: pointer; position: relative;
+  background: linear-gradient(180deg, #d9d4c4 0, #f2ead8 18%, #efe8d6 100%);
+  transition: background .06s, transform .06s;
+}
+.key .notch {
+  position: absolute; left: 50%; bottom: 14px; width: 10px; height: 10px;
+  margin-left: -5px; border-radius: 50%; background: #ff7ad9;
+  box-shadow: 0 0 8px #ff7ad988; pointer-events: none;
+}
+.key.pressed { background: linear-gradient(180deg, #9fe870, #c8ffb0); transform: translateY(2px); }
+.key.lit { background: linear-gradient(180deg, #ffd166, #ffe9b0); }
+#piano-back, #piano-hint-back { flex-wrap: wrap; }
+#piano-name { color: #f2ead8; }
+#piano-clear {
+  min-height: 44px; padding: 0 14px; border-radius: 12px; cursor: pointer;
+  background: #10160f; color: #a9c39f; border: 1px solid #2a3a24; font: inherit;
+}
+#view-piano { padding-bottom: 58px; }

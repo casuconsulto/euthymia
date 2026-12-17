@@ -18,6 +18,7 @@
       <button data-view="xy" class="tab" aria-label="xy pad">◎</button>
       <button data-view="seq" class="tab" aria-label="sequencer">▦</button>
       <button data-view="drums" class="tab" aria-label="drum pads">◍</button>
+      <button data-view="piano" class="tab" aria-label="piano gadget">♩</button>
       <button data-view="dsl" class="tab" aria-label="dsl view">{ }</button>
     </nav>
   </header>
@@ -28,7 +29,7 @@
       <div id="compartments">
         <button class="compartment ajar" id="drum-compartment" aria-label="drum compartment, open"><span>◍</span></button>
         <div class="compartment" aria-hidden="true"><span>⌬</span></div>
-        <div class="compartment" aria-hidden="true"><span>♩</span></div>
+        <button class="compartment ajar" id="piano-compartment" aria-label="piano compartment, open"><span>♩</span></button>
         <div class="compartment" aria-hidden="true"><span>◐</span></div>
       </div>
       <div id="fossil" aria-label="timeline capture"></div>
@@ -87,6 +88,29 @@
       </div>
     </section>
 
+    <section id="view-piano" class="view">
+      <div id="piano-top">
+        <div id="ring" role="application" aria-label="scale ring: drag to transpose, tap a filled dot to re-root, tap an empty dot to add a tone"></div>
+        <div id="scale-strip" role="group" aria-label="scale constellations"></div>
+      </div>
+      <div id="keys" role="application" aria-label="all-white keyboard, keys are scale degrees"></div>
+      <div class="backpanel" id="piano-back">
+        <span id="piano-name">ionian · root c</span>
+        <div class="segmented" role="group" aria-label="octave">
+          <button id="oct-down" aria-label="octave down">−</button>
+          <button id="oct-up" aria-label="octave up">+</button>
+        </div>
+        <div class="segmented" role="group" aria-label="piano toggles">
+          <button id="piano-quantize" class="active">quantize</button>
+          <button id="piano-record" class="active">record</button>
+        </div>
+        <button id="piano-clear">clear</button>
+      </div>
+      <div class="backpanel" id="piano-hint-back">
+        <span id="piano-hint">ring: drag transposes · tap filled dot re-roots · tap empty adds a tone · long-press filled removes it</span>
+      </div>
+    </section>
+
     <section id="view-dsl" class="view">
       <pre id="dsl-text" aria-label="dsl representation of the box"></pre>
       <div class="backpanel" id="share-back">
@@ -108,7 +132,7 @@
       <p id="opening-line">you were wandering around one day…</p>
       <button id="box" aria-label="the box">
         <span id="box-lid"></span>
-        <span id="box-body"><i class="blink">◎</i><i>▦</i><i>◍</i></span>
+        <span id="box-body"><i class="blink">◎</i><i>▦</i><i>◍</i><i>♩</i></span>
       </button>
       <p id="opening-sub"></p>
     </div>
