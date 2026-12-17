@@ -216,3 +216,30 @@ button.compartment { cursor: pointer; font: inherit; }
   #bar-readout { display: none; }
 }
 #view-drums { padding-bottom: 58px; }
+
+/* persistence + share panel (slice 4) */
+#view-dsl { padding-bottom: 58px; }
+#share-back { flex-wrap: wrap; }
+#share-back button, #import-file-label {
+  min-height: 44px; padding: 0 12px; border-radius: 12px; cursor: pointer;
+  background: #10160f; color: #a9c39f; border: 1px solid #2a3a24; font: inherit;
+  display: inline-flex; align-items: center;
+}
+#save-note { flex: 1 1 100%; }
+#share-back.dragover { outline: 2px dashed #9fe870; outline-offset: -4px; }
+#fork {
+  position: fixed; inset: 0; z-index: 40; background: #070907cc;
+  display: grid; place-items: center; padding: 20px;
+}
+#fork.gone { display: none; }
+#fork-card {
+  background: #10160f; border: 1px solid #3d5c2a; border-radius: 18px;
+  padding: 22px; max-width: 340px; display: flex; flex-direction: column; gap: 12px;
+}
+#fork-line { font-size: 18px; margin: 0; }
+#fork-sub { color: #7d9276; font-size: 14px; margin: 0; }
+#fork-card button {
+  min-height: 48px; border-radius: 12px; cursor: pointer; font: inherit;
+  background: #22391a; color: #c8ffb0; border: 1px solid #9fe870;
+}
+#fork-keep { background: #10160f; color: #a9c39f; border-color: #2a3a24; }

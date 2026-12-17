@@ -3,7 +3,10 @@
 // project is the state, gadgets are projections of it (spec section 8).
 import { createProject, addScene, addTrack, addClip, resolveClip, captureTimeline } from '../src/substrate.mjs';
 import { makeGeneratedClip, regenerate, freezeClip } from '../src/generate.mjs';
-import { print } from '../src/dsl.mjs';
+import { print, parse } from '../src/dsl.mjs';
+import {
+  serializeBox, deserializeBox, encodeShare, decodeShare, fitsUrl, stripSamples,
+} from '../src/persist.mjs';
 import {
   XY_BINDING, xyToParams, makeXyRecorder, ghostAt,
   toggleStep, dragStep, stepState, launchScene, openingStep,
@@ -14,7 +17,8 @@ import {
 } from '../src/drums.mjs';
 
 // --- seed project: two scenes, generated clips, one literal fossil ---
-const project = createProject({ tempo: 112 });
+// a fresh box; a saved/shared box replaces it at boot (slice 4)
+let project = createProject({ tempo: 112 });
 project._ground = { tempo: true, meter: true, grid: true };
 
 project.companion = makeCompanion();
@@ -391,7 +395,7 @@ $('#seq-freeze').addEventListener('click', () => {
 });
 
 // --- xy pad gadget ------------------------------------------------------
-const recorder = makeXyRecorder(project, { track: 'pulse' });
+let recorder = makeXyRecorder(project, { track: 'pulse' });
 const pad = $('#xy-pad');
 const canvas = $('#xy-canvas');
 const touches = new Map(); // pointerId -> {x, y} in pad space; display only
@@ -572,6 +576,7 @@ async function adoptSample(arrayBuffer, name, source) {
   ensureAudio();
   const buffer = await ctx.decodeAudioData(arrayBuffer);
   sampleBuffers.set(state.drumVoice, buffer);
+  samplesData.set(state.drumVoice, { name, source, wav: wavBase64(buffer) });
   const revealed = !project.companion.sampledRevealed;
   feedCompanion(project.companion,
     { voice: state.drumVoice, name, source });
@@ -579,6 +584,7 @@ async function adoptSample(arrayBuffer, name, source) {
     ? `the companion was listening. ${state.drumVoice} is yours now.`
     : `${state.drumVoice} ← ${name}`;
   renderPads(); renderDsl();
+  saveBox();
   pads.hit(state.drumVoice, 0.9);
 }
 let activeRecorder = null;
@@ -673,8 +679,264 @@ $('#skip').addEventListener('click', () => {
   finishOpening('grid');
 });
 
-paintOpening();
-renderAll();
+// --- persistence + shareable box state (slice 4) --------------------
+// state is local-only: indexeddb on this device, fragment in links.
+// a song is handing someone a box (tacitus proposal): export is the
+// box, import opens a copy, fork before clobber.
+const samplesData = new Map(); // voice -> { name, source, wav }
+let lastSavedHash = '';
+let saveNote = 'the box remembers, on this device only';
+function note(text) { saveNote = text; const el = $('#save-note'); if (el) el.textContent = text; }
+
+function wavBase64(buffer) {
+  const rate = buffer.sampleRate;
+  const frames = Math.min(buffer.length, rate * 10); // custody cap: 10s
+  const data = new DataView(new ArrayBuffer(44 + frames * 2));
+  const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) data.setUint8(off + i, s.charCodeAt(i)); };
+  writeStr(0, 'RIFF'); data.setUint32(4, 36 + frames * 2, true);
+  writeStr(8, 'WAVEfmt '); data.setUint32(16, 16, true);
+  data.setUint16(20, 1, true); data.setUint16(22, 1, true);
+  data.setUint32(24, rate, true); data.setUint32(28, rate * 2, true);
+  data.setUint16(32, 2, true); data.setUint16(34, 16, true);
+  writeStr(36, 'data'); data.setUint32(40, frames * 2, true);
+  const chans = Array.from({ length: buffer.numberOfChannels }, (_, c) => buffer.getChannelData(c));
+  for (let i = 0; i < frames; i++) {
+    let v = 0; for (const ch of chans) v += ch[i] / chans.length;
+    data.setInt16(44 + i * 2, Math.max(-1, Math.min(1, v)) * 32767, true);
+  }
+  let binary = '';
+  const bytes = new Uint8Array(data.buffer);
+  for (let i = 0; i < bytes.length; i += 8192) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  }
+  return btoa(binary);
+}
+const wavBytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)).buffer;
+
+const idb = () => new Promise((resolve, reject) => {
+  const req = indexedDB.open('euthymia', 1);
+  req.onupgradeneeded = () => req.result.createObjectStore('kv');
+  req.onsuccess = () => resolve(req.result);
+  req.onerror = () => reject(req.error);
+});
+async function kvGet(key) {
+  const db = await idb();
+  return new Promise((resolve, reject) => {
+    const req = db.transaction('kv').objectStore('kv').get(key);
+    req.onsuccess = () => resolve(req.result ?? null);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function kvPut(key, value) {
+  const db = await idb();
+  return new Promise((resolve, reject) => {
+    const req = db.transaction('kv', 'readwrite').objectStore('kv').put(value, key);
+    req.onsuccess = () => resolve();
+    req.onerror = () => reject(req.error);
+  });
+}
+
+const uiSnapshot = () => ({
+  scene: state.scene, view: state.view, opening: state.opening,
+  seqTrack: state.seqTrack, dragMode: state.dragMode,
+  drumVoice: state.drumVoice, quantize: state.quantize,
+  drumRecord: state.drumRecord, xyTarget: state.xyTarget,
+});
+const currentBox = () => serializeBox(project, uiSnapshot(), Object.fromEntries(samplesData));
+
+async function saveBox() {
+  const box = currentBox();
+  try {
+    const previous = await kvGet('box');
+    if (previous && JSON.stringify(previous.project) !== JSON.stringify(box.project)) {
+      await kvPut('box-backup', previous); // last good survives
+    }
+    await kvPut('box', box);
+    lastSavedHash = hashOf(box);
+    note('saved on this device · ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+  } catch {
+    // quota or no indexeddb: keep state without buffers, say so
+    try {
+      const { box: stripped, dropped } = stripSamples(box);
+      localStorage.setItem('euthymia-box', JSON.stringify(stripped));
+      lastSavedHash = hashOf(box);
+      note(dropped.length
+        ? `saved, but ${dropped.join(', ')} sample${dropped.length > 1 ? 's' : ''} too big for this browser — export the box to keep ${dropped.length > 1 ? 'them' : 'it'}`
+        : 'saved on this device (fallback storage)');
+    } catch {
+      note('this browser would not keep the box — export it to keep it');
+    }
+  }
+}
+const hashOf = (box) => JSON.stringify({ p: box.project, u: box.ui, s: Object.keys(box.samples) });
+setInterval(() => { if (hashOf(currentBox()) !== lastSavedHash) saveBox(); }, 1500);
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveBox(); });
+window.addEventListener('beforeunload', () => { saveBox(); });
+
+async function loadSaved() {
+  try {
+    const box = await kvGet('box');
+    if (box) return deserializeBox(box);
+  } catch (err) {
+    note(`your saved box would not open (${err.message}) — last good kept aside`);
+    try {
+      const backup = await kvGet('box-backup');
+      if (backup) return deserializeBox(backup);
+    } catch { /* fall through to fresh */ }
+  }
+  try {
+    const raw = localStorage.getItem('euthymia-box');
+    if (raw) return deserializeBox(JSON.parse(raw));
+  } catch { /* fresh box */ }
+  return null;
+}
+
+function applyBox(box, { keepOpening = false } = {}) {
+  project = box.project;
+  project.companion ??= makeCompanion();
+  recorder = makeXyRecorder(project, { track: 'pulse' });
+  samplesData.clear(); sampleBuffers.clear();
+  for (const [voice, sample] of Object.entries(box.samples ?? {})) {
+    if (sample?.wav) samplesData.set(voice, sample);
+  }
+  Object.assign(state, box.ui ?? {});
+  if (!sceneOf(state.scene)) state.scene = project.scenes[0]?.name ?? 'alpha';
+  if (!keepOpening) state.opening = 'grid';
+  decodeSamples();
+  lastSavedHash = ''; // autosave adopts it as the saved box
+  renderAll();
+}
+async function decodeSamples() {
+  if (!samplesData.size) return;
+  const offline = new OfflineAudioContext(1, 44100, 44100);
+  for (const [voice, sample] of samplesData) {
+    try { sampleBuffers.set(voice, await offline.decodeAudioData(wavBytes(sample.wav))); }
+    catch { note(`the ${voice} sample would not decode — synth face stands`); }
+  }
+  renderPads();
+}
+
+function askFork() {
+  return new Promise((resolve) => {
+    $('#fork').classList.remove('gone');
+    $('#fork-open').onclick = () => { $('#fork').classList.add('gone'); resolve(true); };
+    $('#fork-keep').onclick = () => { $('#fork').classList.add('gone'); resolve(false); };
+  });
+}
+
+async function offerBox(box, what) {
+  const saved = await loadSaved();
+  if (saved && JSON.stringify(saved.project) !== JSON.stringify(box.project)) {
+    if (!(await askFork())) { note(`kept your box; ${what} not opened`); return false; }
+    await kvPut('box-backup', serializeBox(saved.project, saved.ui, saved.samples)).catch(() => {});
+  }
+  applyBox(box);
+  note(`${what} opened as your box — your previous box is backed up on this device`);
+  return true;
+}
+
+// share panel
+$('#share-link').addEventListener('click', async () => {
+  const box = currentBox();
+  const { dropped } = stripSamples(box);
+  const encoded = await encodeShare(box);
+  if (!fitsUrl(encoded)) {
+    note(`this box is ${encoded.length} characters — too big for a link. export the box file instead`);
+    return;
+  }
+  const url = `${location.origin}${location.pathname}#box=${encoded}`;
+  try { await navigator.clipboard.writeText(url); } catch { location.hash = `box=${encoded}`; }
+  note(dropped.length
+    ? `link copied — ${dropped.join(', ')} sample${dropped.length > 1 ? 's do' : ' does'} not ride in links; export the file to carry ${dropped.length > 1 ? 'them' : 'it'}`
+    : 'link copied — the whole box rides in it, nothing uploaded');
+});
+$('#export-file').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(currentBox(), null, 1)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `euthymia-${state.scene}.box.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  note('box exported — hand it to someone');
+});
+async function importBoxFile(file) {
+  if (!file) return;
+  try {
+    const box = deserializeBox(JSON.parse(await file.text()));
+    await offerBox(box, 'that box');
+  } catch (err) { note(`that file would not open: ${err.message}`); }
+}
+$('#import-file').addEventListener('change', (e) => importBoxFile(e.target.files[0]));
+const shareBack = $('#share-back');
+shareBack.addEventListener('dragover', (e) => { e.preventDefault(); shareBack.classList.add('dragover'); });
+shareBack.addEventListener('dragleave', () => shareBack.classList.remove('dragover'));
+shareBack.addEventListener('drop', (e) => {
+  e.preventDefault(); shareBack.classList.remove('dragover');
+  importBoxFile(e.dataTransfer.files[0]);
+});
+$('#copy-dsl').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(print(project)); note('dsl copied — the text is the box'); }
+  catch { note('clipboard refused; the text above is the box, select it'); }
+});
+$('#import-dsl').addEventListener('click', async () => {
+  let text = '';
+  try { text = await navigator.clipboard.readText(); } catch { /* prompt below */ }
+  if (!text.trim()) text = prompt('paste dsl text — it becomes the box') ?? '';
+  if (!text.trim()) return;
+  try {
+    const parsed = parse(text);
+    parsed.companion ??= makeCompanion();
+    await offerBox(
+      { project: parsed, ui: uiSnapshot(), samples: Object.fromEntries(samplesData) },
+      'that text');
+  } catch (err) { note(`that text would not open: ${err.message}`); }
+});
+$('#wander-again').addEventListener('click', () => {
+  state.opening = 'wandering';
+  $('#opening').classList.remove('gone');
+  paintOpening();
+});
+$('#start-fresh').addEventListener('click', async () => {
+  const saved = await loadSaved();
+  if (saved) await kvPut('box-backup', serializeBox(saved.project, saved.ui, saved.samples)).catch(() => {});
+  await kvPut('box', null).catch(() => {});
+  try { localStorage.removeItem('euthymia-box'); } catch { /* shrug */ }
+  location.hash = '';
+  location.reload();
+});
+
+// boot: shared link first (fork if a saved box exists), then saved,
+// then the wandering opening. returning users land in their box.
+async function boot() {
+  const shared = location.hash.match(/#box=([A-Za-z0-9._-]+)/)?.[1];
+  if (shared) {
+    try {
+      const box = await decodeShare(shared);
+      if (await offerBox(box, 'the shared box')) {
+        $('#opening').classList.add('gone');
+        setView(state.view === 'dsl' ? 'grid' : (state.view ?? 'grid'));
+        return;
+      }
+    } catch (err) { note(err.message); }
+  }
+  const saved = await loadSaved();
+  if (saved) {
+    applyBox(saved, { keepOpening: saved.ui?.opening !== 'grid' });
+    if (saved.ui?.opening === 'grid') {
+      $('#opening').classList.add('gone');
+      setView(state.view ?? 'grid');
+      note(saveNote);
+      return;
+    }
+  }
+  paintOpening();
+  renderAll();
+}
+boot();
 
 // verification handle: state is inspectable, nothing here owns data
-window.__euthymia = { project, state, pads, sampleBuffers, adoptSample, get audioState() { return ctx?.state ?? 'none'; } };
+window.__euthymia = {
+  get project() { return project; }, state, pads, sampleBuffers, samplesData,
+  adoptSample, saveBox, currentBox,
+  get audioState() { return ctx?.state ?? 'none'; },
+};

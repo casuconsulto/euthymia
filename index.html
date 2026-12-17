@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>euthymia</title>
 <meta name="description" content="a box full of peculiar gadgets. touch-first, multimodal, curiosity first.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E◎%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="web/style.css">
 </head>
 <body>
@@ -88,6 +89,16 @@
 
     <section id="view-dsl" class="view">
       <pre id="dsl-text" aria-label="dsl representation of the box"></pre>
+      <div class="backpanel" id="share-back">
+        <span id="save-note">the box remembers, on this device only</span>
+        <button id="share-link">share link</button>
+        <button id="export-file">export box</button>
+        <label id="import-file-label">import box<input id="import-file" type="file" accept=".json,application/json" hidden></label>
+        <button id="copy-dsl">copy dsl</button>
+        <button id="import-dsl">import dsl</button>
+        <button id="wander-again">wander again</button>
+        <button id="start-fresh">start fresh</button>
+      </div>
     </section>
   </main>
 
@@ -102,6 +113,15 @@
       <p id="opening-sub"></p>
     </div>
     <button id="skip">dump the box out</button>
+  </div>
+
+  <div id="fork" class="gone" role="dialog" aria-label="another box arrived">
+    <div id="fork-card">
+      <p id="fork-line">someone handed you a box.</p>
+      <p id="fork-sub">your own box is saved on this device. open theirs as a copy, or keep yours?</p>
+      <button id="fork-open">open theirs</button>
+      <button id="fork-keep">keep mine</button>
+    </div>
   </div>
 
   <div id="pill">under development</div>
