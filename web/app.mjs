@@ -21,6 +21,10 @@ import {
   recordNote, notesAtStep, toggleNoteStep, dragNoteStep,
   keyIndexForMidi, ensurePiano,
 } from '../src/piano.mjs';
+import {
+  VIEWS, nextView, prevView, contextModel, stepTempo,
+  makeUndoStack, unifyRecordArm,
+} from '../src/shell.mjs';
 
 // --- seed project: two scenes, generated clips, one literal fossil ---
 // a fresh box; a saved/shared box replaces it at boot (slice 4)
@@ -77,8 +81,7 @@ const state = {
   opening: 'wandering',
   drumVoice: 'kick',
   quantize: true,
-  drumRecord: true,
-  pianoRecord: true,
+  recordArm: true, // one arm for every gadget (slice 6)
   xyTarget: 'pulse',
   playing: false,
   step: -1,
@@ -289,6 +292,8 @@ function setPlaying(on) {
   state.playing = on;
   $('#play').textContent = on ? '❚❚' : '▶';
   $('#play').classList.toggle('playing', on);
+  $('#play').setAttribute('aria-pressed', String(on));
+  renderContext();
   if (on) {
     nextStep = 0; nextStepTime = ctx.currentTime + 0.06;
     schedulerTimer = setInterval(schedule, 25);
@@ -306,7 +311,7 @@ function frame() {
     const elapsed = ctx.currentTime - (nextStepTime - stepDur() * ((nextStep + 15) % 16 + 1));
     const pos = ((elapsed / stepDur()) % 16 + 16) % 16;
     const step = Math.floor(pos);
-    if (step !== state.step) { state.step = step; paintPlayhead(); }
+    if (step !== state.step) { state.step = step; paintPlayhead(); renderContext(); }
     state.pos = pos;
     $('#bar-readout').textContent = `bar ${state.bar}`;
   }
@@ -321,18 +326,122 @@ function frame() {
 }
 requestAnimationFrame(frame);
 
+// --- context band + toast + dock (slice 6: designed whole) ---------
+let toastTimer = null;
+function toast(text) {
+  const el = $('#toast');
+  el.textContent = text;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+}
+const undoStack = makeUndoStack(24);
+let savedOnce = false;
+function renderContext() {
+  const m = contextModel({
+    playing: state.playing, scene: state.scene, step: state.step,
+    bar: state.bar, tempo: project.tempo, recordArm: state.recordArm,
+    quantize: state.quantize, saved: savedOnce, canUndo: undoStack.canUndo(),
+  });
+  $('#scene-name').textContent = m.scene;
+  $('#tempo-value').textContent = m.tempo;
+  const arm = $('#arm');
+  arm.setAttribute('aria-pressed', String(state.recordArm));
+  arm.setAttribute('aria-label', m.armLabel);
+  arm.title = m.armLabel + ' — tap to ' + (state.recordArm ? 'disarm' : 'arm');
+  $('#undo').disabled = !m.canUndo;
+  const dot = $('#save-dot');
+  dot.classList.toggle('saved', savedOnce);
+  dot.setAttribute('aria-label', m.saveLabel);
+  dot.title = m.saveLabel;
+  $('#step-pips').innerHTML = Array.from({ length: 16 }, (_, i) =>
+    `<i class="${i % 4 === 0 ? 'beat' : ''} ${i === m.step ? 'now' : ''}"></i>`).join('');
+  // one capture grammar: every record/quantize toggle mirrors the arm
+  for (const [id, on] of [['#drum-record', state.recordArm],
+    ['#piano-record', state.recordArm],
+    ['#drum-quantize', state.quantize], ['#piano-quantize', state.quantize]]) {
+    const el = $(id);
+    if (el) { el.classList.toggle('active', on); el.setAttribute('aria-pressed', String(on)); }
+  }
+}
+$('#tempo-down').addEventListener('click', () => {
+  project.tempo = stepTempo(project.tempo, -1); renderContext(); renderDsl();
+});
+$('#tempo-up').addEventListener('click', () => {
+  project.tempo = stepTempo(project.tempo, 1); renderContext(); renderDsl();
+});
+$('#arm').addEventListener('click', () => {
+  state.recordArm = !state.recordArm;
+  renderContext();
+  toast(state.recordArm ? 'recording armed — touches will be captured' : 'recording off — play freely, nothing captured');
+});
+$('#undo').addEventListener('click', () => {
+  const previous = undoStack.undo();
+  if (!previous) return;
+  try {
+    applyBox(deserializeBox(JSON.parse(previous)));
+    toast('undone — previous box state restored');
+  } catch { toast('undo could not restore that state'); }
+  renderContext();
+});
+
 // --- views ------------------------------------------------------------
 function setView(view) {
-  state.view = view;
-  document.querySelectorAll('.tab').forEach((t) =>
-    t.classList.toggle('active', t.dataset.view === view));
+  state.view = VIEWS.some((v) => v.id === view) ? view : 'grid';
+  view = state.view;
+  document.querySelectorAll('.dock-btn').forEach((t) => {
+    const active = t.dataset.view === view;
+    t.classList.toggle('active', active);
+    t.setAttribute('aria-selected', String(active));
+  });
   document.querySelectorAll('.view').forEach((v) =>
     v.classList.toggle('active', v.id === `view-${view}`));
   if (view === 'xy') sizeXyCanvas();
   renderAll();
 }
-document.querySelectorAll('.tab').forEach((t) =>
+// thumb dock: compartments as labeled doors. shelf on the grid
+// mirrors it, plus the two not-yet compartments named as shut.
+$('#dock').innerHTML = VIEWS.map((v) => `
+  <button class="dock-btn" data-view="${v.id}" role="tab" aria-selected="false"
+    aria-label="${v.label} compartment">
+    <span class="glyph">${v.glyph}</span><span class="door">${v.label}</span>
+  </button>`).join('');
+document.querySelectorAll('.dock-btn').forEach((t) =>
   t.addEventListener('click', () => { ensureAudio(); setView(t.dataset.view); }));
+const SHUT = [
+  { glyph: '◐', label: 'visual · not yet' },
+  { glyph: '▣', label: 'recorder · not yet' },
+];
+$('#compartments').innerHTML =
+  VIEWS.filter((v) => v.id !== 'grid').map((v) => `
+    <button class="compartment ajar" data-view="${v.id}" aria-label="${v.label} compartment, open">
+      <span class="glyph">${v.glyph}</span><span class="door">${v.label}</span>
+    </button>`).join('') +
+  SHUT.map((v) => `
+    <div class="compartment shut" aria-label="${v.label}">
+      <span class="glyph">${v.glyph}</span><span class="door">${v.label}</span>
+    </div>`).join('');
+document.querySelectorAll('.compartment[data-view]').forEach((el) =>
+  el.addEventListener('click', () => { ensureAudio(); setView(el.dataset.view); }));
+// swipe the context band or dock to move between compartments;
+// gadget surfaces keep their own gestures untouched.
+for (const el of [$('#chrome'), $('#dock')]) {
+  let startX = null;
+  el.addEventListener('pointerdown', (e) => { startX = e.clientX; });
+  el.addEventListener('pointerup', (e) => {
+    if (startX === null) return;
+    const dx = e.clientX - startX;
+    startX = null;
+    if (Math.abs(dx) < 48) return;
+    ensureAudio();
+    setView(dx < 0 ? nextView(state.view) : prevView(state.view));
+  });
+}
+window.addEventListener('keydown', (e) => {
+  if (e.target.matches?.('input, textarea, pre')) return;
+  if (e.key === 'ArrowRight') setView(nextView(state.view));
+  if (e.key === 'ArrowLeft') setView(prevView(state.view));
+});
 
 function renderScenes() {
   $('#scene-name').textContent = state.scene;
@@ -349,6 +458,7 @@ function renderScenes() {
       ensureAudio();
       state.scene = el.dataset.scene;
       if (!state.playing) { launchScene(project, state.scene); }
+      toast(`scene ${state.scene}${state.playing ? ' — lands on the next bar' : ''}`);
       renderAll();
     }));
 }
@@ -368,7 +478,7 @@ function renderFossil() {
 function renderSeq() {
   const clip = clipOf(state.scene, state.seqTrack);
   $('#seq-track').innerHTML = sceneOf(state.scene).tracks.filter((t) => !t.clips[0].hits).map((t) =>
-    `<button data-track="${t.name}" class="${t.name === state.seqTrack ? 'active' : ''}">${t.name}</button>`).join('');
+    `<button data-track="${t.name}" class="${t.name === state.seqTrack ? 'active' : ''}" aria-pressed="${t.name === state.seqTrack}">${t.name}</button>`).join('');
   document.querySelectorAll('#seq-track button').forEach((b) =>
     b.addEventListener('click', () => { state.seqTrack = b.dataset.track; renderSeq(); }));
   $('#seq-grid').innerHTML = resolveClip(clip).map((step, i) => {
@@ -439,8 +549,10 @@ function paintPlayhead() {
 document.querySelectorAll('#seq-drag button').forEach((b) =>
   b.addEventListener('click', () => {
     state.dragMode = b.dataset.drag;
-    document.querySelectorAll('#seq-drag button').forEach((x) =>
-      x.classList.toggle('active', x === b));
+    document.querySelectorAll('#seq-drag button').forEach((x) => {
+      x.classList.toggle('active', x === b);
+      x.setAttribute('aria-pressed', String(x === b));
+    });
   }));
 $('#seq-scrub').addEventListener('input', (e) => {
   const clip = clipOf(state.scene, state.seqTrack);
@@ -492,7 +604,7 @@ function bendTo(x, y) {
   $('#xy-hint').style.display = 'none';
 }
 function recordAt(x, y, phase) {
-  if (!state.playing || state.xyTarget !== 'pulse') return;
+  if (!state.playing || !state.recordArm || state.xyTarget !== 'pulse') return;
   const at = Math.round((state.pos ?? 0) * 4) / 4;
   recorder[phase](x, y, at);
 }
@@ -531,16 +643,20 @@ pad.addEventListener('pointercancel', releasePad);
 document.querySelectorAll('#xy-target button').forEach((b) =>
   b.addEventListener('click', () => {
     state.xyTarget = b.dataset.target;
-    document.querySelectorAll('#xy-target button').forEach((x) =>
-      x.classList.toggle('active', x === b));
+    document.querySelectorAll('#xy-target button').forEach((x) => {
+      x.classList.toggle('active', x === b);
+      x.setAttribute('aria-pressed', String(x === b));
+    });
     $('#xy-note').textContent = state.xyTarget === 'drums'
       ? 'x tone · y decay (companion)' : 'x cutoff · y resonance';
   }));
 document.querySelectorAll('#xy-mode button').forEach((b) =>
   b.addEventListener('click', () => {
     recorder.setMode(b.dataset.mode);
-    document.querySelectorAll('#xy-mode button').forEach((x) =>
-      x.classList.toggle('active', x === b));
+    document.querySelectorAll('#xy-mode button').forEach((x) => {
+      x.classList.toggle('active', x === b);
+      x.setAttribute('aria-pressed', String(x === b));
+    });
   }));
 
 function drawXy() {
@@ -607,7 +723,7 @@ function wirePad(el) {
     state.drumVoice = voice;
     pads.hit(voice, vel); // controller -> companion, pre-wired seam
     el.querySelector('.vel i').style.width = `${Math.round(vel * 100)}%`;
-    if (state.playing && state.drumRecord) {
+    if (state.playing && state.recordArm) {
       // record the trigger + provenance, never the pad state
       recordHit(clipOf(state.scene, 'drums'),
         { voice, at: state.pos ?? 0, vel, quantize: state.quantize });
@@ -617,20 +733,19 @@ function wirePad(el) {
       (project.companion.voices[voice].source === 'sample' ? ' ◐' : '');
   });
 }
-$('#drum-quantize').addEventListener('click', (e) => {
+const toggleQuantize = () => {
   state.quantize = !state.quantize;
-  e.currentTarget.classList.toggle('active', state.quantize);
-  $('#piano-quantize').classList.toggle('active', state.quantize);
-});
-$('#drum-record').addEventListener('click', (e) => {
-  state.drumRecord = !state.drumRecord;
-  e.currentTarget.classList.toggle('active', state.drumRecord);
-});
+  renderContext();
+  toast(state.quantize ? 'quantize on — hits snap to steps' : 'quantize off — micro-timing kept');
+};
+const toggleArm = () => $('#arm').click();
+$('#drum-quantize').addEventListener('click', toggleQuantize);
+$('#drum-record').addEventListener('click', toggleArm);
 $('#drum-clear').addEventListener('click', () => {
   clipOf(state.scene, 'drums').hits = [];
+  toast('drum hits cleared — undo in the top band');
   renderScenes(); renderDsl();
 });
-$('#drum-compartment').addEventListener('click', () => { ensureAudio(); setView('drums'); });
 
 // feed the companion: effort reveals the sampled face (tacitus gloss).
 // capture is minimal here; custody belongs to the field recorder.
@@ -735,8 +850,6 @@ function renderPiano() {
   renderKeys();
   $('#piano-name').textContent =
     `${piano.scale} · root ${ROOT_NAMES[piano.root]} · octave ${piano.octave > 0 ? '+' : ''}${piano.octave}`;
-  $('#piano-quantize').classList.toggle('active', state.quantize);
-  $('#piano-record').classList.toggle('active', state.pianoRecord);
 }
 const activeKeys = new Map(); // pointerId -> { index, midi, voice, recorded, startStep }
 function renderKeys() {
@@ -762,7 +875,7 @@ function keyOn(pointerId, index, vel) {
   ensureAudio();
   const voice = startKeyVoice(key.midi, vel, ctx.currentTime);
   let recorded = null;
-  if (state.playing && state.pianoRecord) {
+  if (state.playing && state.recordArm) {
     // record the pitch + provenance, never the key coordinate
     recorded = recordNote(clipOf(state.scene, 'keys'), {
       midi: key.midi, at: state.pos ?? 0, vel, len: 2,
@@ -878,24 +991,17 @@ $('#oct-up').addEventListener('click', () => {
   project.piano.octave = Math.min(2, project.piano.octave + 1);
   renderPiano(); renderDsl();
 });
-$('#piano-quantize').addEventListener('click', () => {
-  state.quantize = !state.quantize;
-  $('#drum-quantize').classList.toggle('active', state.quantize);
-  renderPiano();
-});
-$('#piano-record').addEventListener('click', () => {
-  state.pianoRecord = !state.pianoRecord;
-  renderPiano();
-});
+$('#piano-quantize').addEventListener('click', toggleQuantize);
+$('#piano-record').addEventListener('click', toggleArm);
 $('#piano-clear').addEventListener('click', () => {
   clipOf(state.scene, 'keys').notes = [];
+  toast('keys cleared — undo in the top band');
   renderScenes(); renderDsl();
 });
-$('#piano-compartment').addEventListener('click', () => { ensureAudio(); setView('piano'); });
 
 // --- dsl view: representation of what is visually present -------------
 function renderDsl() { $('#dsl-text').textContent = print(project); }
-function renderAll() { renderScenes(); renderSeq(); renderPads(); renderPiano(); renderFossil(); renderDsl(); }
+function renderAll() { renderScenes(); renderSeq(); renderPads(); renderPiano(); renderFossil(); renderDsl(); renderContext(); }
 
 // --- opening: thin first sixty seconds, skip always available --------
 const openingLines = {
@@ -939,7 +1045,11 @@ $('#skip').addEventListener('click', () => {
 const samplesData = new Map(); // voice -> { name, source, wav }
 let lastSavedHash = '';
 let saveNote = 'the box remembers, on this device only';
-function note(text) { saveNote = text; const el = $('#save-note'); if (el) el.textContent = text; }
+function note(text) {
+  saveNote = text;
+  const el = $('#save-note'); if (el) el.textContent = text;
+  if (/saved|opened|kept|exported|copied|link/.test(text)) toast(text);
+}
 
 function wavBase64(buffer) {
   const rate = buffer.sampleRate;
@@ -993,8 +1103,7 @@ const uiSnapshot = () => ({
   scene: state.scene, view: state.view, opening: state.opening,
   seqTrack: state.seqTrack, dragMode: state.dragMode,
   drumVoice: state.drumVoice, quantize: state.quantize,
-  drumRecord: state.drumRecord, pianoRecord: state.pianoRecord,
-  xyTarget: state.xyTarget,
+  recordArm: state.recordArm, xyTarget: state.xyTarget,
 });
 const currentBox = () => serializeBox(project, uiSnapshot(), Object.fromEntries(samplesData));
 
@@ -1007,6 +1116,7 @@ async function saveBox() {
     }
     await kvPut('box', box);
     lastSavedHash = hashOf(box);
+    savedOnce = true; renderContext();
     note('saved on this device · ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
   } catch {
     // quota or no indexeddb: keep state without buffers, say so
@@ -1023,7 +1133,16 @@ async function saveBox() {
   }
 }
 const hashOf = (box) => JSON.stringify({ p: box.project, u: box.ui, s: Object.keys(box.samples) });
-setInterval(() => { if (hashOf(currentBox()) !== lastSavedHash) saveBox(); }, 1500);
+setInterval(() => {
+  const box = currentBox();
+  if (!undoStack.current()) undoStack.push(JSON.stringify(box)); // baseline: box as found
+  if (hashOf(box) !== lastSavedHash) {
+    // settled change: feed the undo ring, then autosave (slice 6)
+    undoStack.push(JSON.stringify(box));
+    renderContext();
+    saveBox();
+  }
+}, 1500);
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveBox(); });
 window.addEventListener('beforeunload', () => { saveBox(); });
 
@@ -1054,10 +1173,14 @@ function applyBox(box, { keepOpening = false } = {}) {
   for (const [voice, sample] of Object.entries(box.samples ?? {})) {
     if (sample?.wav) samplesData.set(voice, sample);
   }
-  Object.assign(state, box.ui ?? {});
+  const ui = { ...(box.ui ?? {}) };
+  ui.recordArm = unifyRecordArm(ui); // slices 3/5 flags -> one arm
+  delete ui.drumRecord; delete ui.pianoRecord;
+  Object.assign(state, ui);
   if (!sceneOf(state.scene)) state.scene = project.scenes[0]?.name ?? 'alpha';
   if (!keepOpening) state.opening = 'grid';
   decodeSamples();
+  undoStack.push(JSON.stringify(currentBox())); // opened box is the new baseline
   lastSavedHash = ''; // autosave adopts it as the saved box
   renderAll();
 }

@@ -10,56 +10,56 @@
 </head>
 <body>
 <div id="app">
+  <!-- context band: capture-relevant state, readable from any gadget -->
   <header id="chrome">
-    <button id="play" aria-label="play or pause">▶</button>
-    <div id="now"><span id="scene-name">alpha</span><span id="bar-readout"></span></div>
-    <nav id="tabs" aria-label="gadgets">
-      <button data-view="grid" class="tab active" aria-label="scene grid">◦</button>
-      <button data-view="xy" class="tab" aria-label="xy pad">◎</button>
-      <button data-view="seq" class="tab" aria-label="sequencer">▦</button>
-      <button data-view="drums" class="tab" aria-label="drum pads">◍</button>
-      <button data-view="piano" class="tab" aria-label="piano gadget">♩</button>
-      <button data-view="dsl" class="tab" aria-label="dsl view">{ }</button>
-    </nav>
+    <button id="play" aria-label="play or pause" aria-pressed="false">▶</button>
+    <div id="now">
+      <span id="scene-name">alpha</span>
+      <span id="bar-readout"></span>
+      <span id="step-pips" aria-hidden="true"></span>
+    </div>
+    <div id="tempo" role="group" aria-label="tempo">
+      <button id="tempo-down" aria-label="tempo down">−</button>
+      <span id="tempo-value">112</span>
+      <button id="tempo-up" aria-label="tempo up">+</button>
+    </div>
+    <button id="arm" aria-label="recording armed" aria-pressed="true" title="record arm">●</button>
+    <button id="undo" aria-label="undo last change" disabled>↩</button>
+    <span id="save-dot" role="status" aria-label="not saved yet" title="not saved yet"></span>
   </header>
 
   <main>
-    <section id="view-grid" class="view active">
+    <section id="view-grid" class="view active" aria-label="scene grid">
       <div id="scenes"></div>
-      <div id="compartments">
-        <button class="compartment ajar" id="drum-compartment" aria-label="drum compartment, open"><span>◍</span></button>
-        <div class="compartment" aria-hidden="true"><span>⌬</span></div>
-        <button class="compartment ajar" id="piano-compartment" aria-label="piano compartment, open"><span>♩</span></button>
-        <div class="compartment" aria-hidden="true"><span>◐</span></div>
-      </div>
+      <div id="compartments" aria-label="compartments"></div>
       <div id="fossil" aria-label="timeline capture"></div>
     </section>
 
-    <section id="view-xy" class="view">
+    <section id="view-xy" class="view" aria-label="xy pad">
       <div id="xy-pad" role="application" aria-label="xy pad: drag to bend the sound">
         <canvas id="xy-canvas"></canvas>
         <div id="xy-hint">◎</div>
       </div>
       <div class="backpanel">
+        <span class="backpanel-note" id="xy-note">x cutoff · y resonance</span>
         <div class="segmented" id="xy-mode" role="group" aria-label="record mode">
-          <button data-mode="write">write</button>
-          <button data-mode="touch" class="active">touch</button>
-          <button data-mode="latch">latch</button>
+          <button data-mode="write" aria-pressed="false">write</button>
+          <button data-mode="touch" class="active" aria-pressed="true">touch</button>
+          <button data-mode="latch" aria-pressed="false">latch</button>
         </div>
         <div class="segmented" id="xy-target" role="group" aria-label="xy target">
-          <button data-target="pulse" class="active">pulse</button>
-          <button data-target="drums">drums</button>
+          <button data-target="pulse" class="active" aria-pressed="true">pulse</button>
+          <button data-target="drums" aria-pressed="false">drums</button>
         </div>
-        <span class="backpanel-note" id="xy-note">x cutoff · y resonance</span>
       </div>
     </section>
 
-    <section id="view-seq" class="view">
+    <section id="view-seq" class="view" aria-label="sequencer">
       <div id="seq-head">
         <div class="segmented" id="seq-track" role="group" aria-label="track"></div>
         <div class="segmented" id="seq-drag" role="group" aria-label="drag mode">
-          <button data-drag="pitch" class="active">pitch</button>
-          <button data-drag="velocity">vel</button>
+          <button data-drag="pitch" class="active" aria-pressed="true">pitch</button>
+          <button data-drag="velocity" aria-pressed="false">vel</button>
         </div>
       </div>
       <div id="seq-grid" role="grid" aria-label="16 step sequencer"></div>
@@ -70,15 +70,15 @@
       </div>
     </section>
 
-    <section id="view-drums" class="view">
+    <section id="view-drums" class="view" aria-label="drum pads">
       <div id="pads" role="grid" aria-label="drum pads"></div>
       <div class="backpanel" id="drum-back">
         <span id="drum-voice">kick</span>
-        <div class="segmented" role="group" aria-label="drum toggles">
-          <button id="drum-quantize" class="active">quantize</button>
-          <button id="drum-record" class="active">record</button>
+        <div class="segmented" role="group" aria-label="capture">
+          <button id="drum-record" class="active" aria-pressed="true">record</button>
+          <button id="drum-quantize" class="active" aria-pressed="true">quantize</button>
         </div>
-        <button id="drum-clear">clear</button>
+        <button id="drum-clear" class="destructive">clear</button>
       </div>
       <div class="backpanel" id="feed-back">
         <span id="feed-note">feed the companion</span>
@@ -88,9 +88,9 @@
       </div>
     </section>
 
-    <section id="view-piano" class="view">
+    <section id="view-piano" class="view" aria-label="piano gadget">
       <div id="piano-top">
-        <div id="ring" role="application" aria-label="scale ring: drag to transpose, tap a filled dot to re-root, tap an empty dot to add a tone"></div>
+        <div id="ring" role="application" aria-label="scale ring: drag to transpose, tap a filled dot to re-root, tap an empty dot to add a tone, long-press a filled dot to remove it"></div>
         <div id="scale-strip" role="group" aria-label="scale constellations"></div>
       </div>
       <div id="keys" role="application" aria-label="all-white keyboard, keys are scale degrees"></div>
@@ -100,31 +100,37 @@
           <button id="oct-down" aria-label="octave down">−</button>
           <button id="oct-up" aria-label="octave up">+</button>
         </div>
-        <div class="segmented" role="group" aria-label="piano toggles">
-          <button id="piano-quantize" class="active">quantize</button>
-          <button id="piano-record" class="active">record</button>
+        <div class="segmented" role="group" aria-label="capture">
+          <button id="piano-record" class="active" aria-pressed="true">record</button>
+          <button id="piano-quantize" class="active" aria-pressed="true">quantize</button>
         </div>
-        <button id="piano-clear">clear</button>
-      </div>
-      <div class="backpanel" id="piano-hint-back">
-        <span id="piano-hint">ring: drag transposes · tap filled dot re-roots · tap empty adds a tone · long-press filled removes it</span>
+        <button id="piano-clear" class="destructive">clear</button>
       </div>
     </section>
 
-    <section id="view-dsl" class="view">
+    <section id="view-dsl" class="view" aria-label="dsl view">
       <pre id="dsl-text" aria-label="dsl representation of the box"></pre>
       <div class="backpanel" id="share-back">
         <span id="save-note">the box remembers, on this device only</span>
-        <button id="share-link">share link</button>
-        <button id="export-file">export box</button>
-        <label id="import-file-label">import box<input id="import-file" type="file" accept=".json,application/json" hidden></label>
-        <button id="copy-dsl">copy dsl</button>
-        <button id="import-dsl">import dsl</button>
-        <button id="wander-again">wander again</button>
-        <button id="start-fresh">start fresh</button>
+        <div class="share-row" role="group" aria-label="hand the box to someone">
+          <button id="share-link">share link</button>
+          <button id="export-file">export box</button>
+          <label id="import-file-label">import box<input id="import-file" type="file" accept=".json,application/json" hidden></label>
+        </div>
+        <div class="share-row" role="group" aria-label="the text is the box">
+          <button id="copy-dsl">copy dsl</button>
+          <button id="import-dsl">import dsl</button>
+          <button id="wander-again">wander again</button>
+          <button id="start-fresh" class="destructive">start fresh</button>
+        </div>
       </div>
     </section>
   </main>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <!-- thumb dock: the compartments, labeled doors, thumb reach -->
+  <nav id="dock" aria-label="compartments"></nav>
 
   <div id="opening">
     <div id="opening-stage">
