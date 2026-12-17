@@ -9,7 +9,7 @@ euthymia is supposed to be the human default affect, and that default
 should be curiosity and intrigue. most software defaults to a settings
 screen. this one defaults to poking the gadget to see what it does.
 
-## status: slice 5 built (piano gadget) on slices 1-4
+## status: slice 6 built (interface pass) on slices 1-5
 
 design capture is [SPEC.md](SPEC.md), with oz's decisions, tacitus's
 proposals, and open questions attributed separately. slice 1 was oz's
@@ -119,12 +119,27 @@ piano compartment:
   the bacchus declaration (0.3); generated artifacts regenerated,
   drift green.
 
+slice 6 (oz's call 2026-12-17 ~00:15 cst, "make it easier to use
+and like more sensible", chosen over the visual toy) re-houses the
+face as one shell, three bands — audit first in docs/slice-6.md:
+
+- `src/shell.mjs` — pure shell logic: compartment order + swipe
+  wrap, context model (capture state derived in one place), tempo
+  clamp/step, snapshot undo ring, record-arm unification (legacy
+  drum/piano flags migrate, explicit off wins).
+- web face: context band (play, scene, step pips, tempo steppers,
+  one global record arm, undo, save dot), gadget stage with one
+  back-panel grammar, thumb dock of labeled compartments replacing
+  six shrinking glyph tabs, swipe/arrow navigation, toast line,
+  named not-yet compartments, aria/focus/contrast floor. no
+  function removed; tempo becomes changeable (addition, named).
+
 no visual gadget, no recorder/notepad, no field guides yet.
 
 ## running
 
 ```sh
-npm test          # node --test, 59 tests
+npm test          # node --test, 64 tests
 python3 -m http.server 8931   # then open localhost:8931 (the face)
 npm run proof     # writes proof.wav, prints scheduled events
 npm run regen     # regenerate bacchus artifacts (needs go + bacchus-nauer)
@@ -141,4 +156,5 @@ feature lists and test-case mapping: [docs/slice-1.md](docs/slice-1.md),
 [docs/slice-2.md](docs/slice-2.md),
 [docs/slice-3.md](docs/slice-3.md),
 [docs/slice-4.md](docs/slice-4.md),
-[docs/slice-5.md](docs/slice-5.md).
+[docs/slice-5.md](docs/slice-5.md),
+[docs/slice-6.md](docs/slice-6.md).

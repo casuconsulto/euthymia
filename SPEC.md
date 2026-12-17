@@ -899,3 +899,68 @@ the back-panel hint (field-guide territory), no visual toy /
 notepad / field recorder yet. next slice candidates: visual toy,
 notepad anchor model, program-layer variables/conditionals, field
 recorder.
+
+## 20. slice 6 build record (2026-12-17): interface pass
+
+oz, 2026-12-17 ~00:15 cst: "we're definitely going to have to work
+on the interface for this and make it easier to use and like more
+sensible." chosen ~00:40 cst over the visual toy. his specific
+friction points were not yet enumerated; the slice audited first
+(`docs/slice-6.md`, tacitus audit) so he can react to findings.
+
+audit findings (against the slice-5 face): six glyph-only tabs
+shrunk to 38px at phone width, top of screen, no labels, no spatial
+model; scene-grid compartments duplicated two tabs and held two
+dead dashed glyphs; capture state scattered (separate drum/piano
+record flags, quantize duplicated, xy mode/target only inside xy,
+saved status only inside dsl, tempo nowhere — not shown, not
+changeable); feedback notes trapped in whichever view owned them;
+under-development pill overlapping bottom controls, patched around
+per-view in slices 3/4/5; ring dots 30px targets; no focus-visible
+style, toggles without aria-pressed, muted contrast ~2.9:1; undo in
+the substrate but unreachable in the face. worst finding: the
+capture law is the product and its state was not readable at a
+glance mid-performance.
+
+built — one shell, three bands (tacitus design, oz to react):
+context band (play, scene, 16 step pips, tempo −/+ steppers
+60–180 — tempo becomes changeable, an addition, named; one global
+record arm; undo; save dot), gadget stage (front panels unchanged;
+back panels one grammar: readout left, toggles middle, destructive
+right), thumb dock (six compartments, glyph + micro-label, ≥56px,
+active named; swipe context band/dock or arrow keys to move).
+scene-grid shelf shows all doors plus visual/recorder compartments
+named faintly as not yet. toast line carries transient truth from
+any view. one record arm and one quantize truth across drums,
+piano, xy (legacy per-gadget flags migrate, explicit off wins).
+shell undo: snapshot ring fed by the autosave mutation check,
+coarse per settled change, honest about it. pill sits above the
+dock; per-view padding patches deleted. aria-pressed/selected
+synced, focus-visible rings, contrast raised, reduced-motion
+respected, ring dots 40px hit discs. no function removed; opening,
+persistence, share, fork intact. pure logic in `src/shell.mjs`.
+
+proof level: node --test 64/64 (59 + 5 shell). jsdom shell proof
+against the real face, 26 checks: dock doors/labels/selected,
+skip-to-grid, shelf doors + named shut compartments, tempo
+steppers, step pips, one arm mirrored drums/piano/context, unified
+quantize, dock swipe + arrow navigation, playback surviving
+switches, scene toast, undo restoring previous state, visible save
+degradation without indexeddb, zero window errors. no headless
+chromium route this run either (policy-gated slice 5, unchanged);
+phone-width layout/screenshot proof still owed alongside oz's
+phone check, which is decisive for whether the dock/band split
+actually reads sensible in the hand. preview deploy via driver,
+token-verified, curl 200 with dock + chrome in served html.
+canonical still reserved; prod flip oz's.
+
+honest gaps: undo is coarse (settled-change snapshots, no redo
+face); swipe lives on band/dock, not gadget surfaces (deliberate —
+gestures there belong to gadgets); tempo steppers only, no tap
+tempo; dock labels are english words on doors, a fiction judgment
+call oz may reverse. next slice candidates: visual toy, notepad
+anchors, field recorder, program-layer variables/conditionals.
+questions for oz's friction report: navigation vs controls vs
+state legibility — which was actually fighting him; do dock labels
+break the found-box fiction or just make doors findable; is one
+global arm right, or per-gadget arm with global readout?
