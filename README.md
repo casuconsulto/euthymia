@@ -9,7 +9,7 @@ euthymia is supposed to be the human default affect, and that default
 should be curiosity and intrigue. most software defaults to a settings
 screen. this one defaults to poking the gadget to see what it does.
 
-## status: slice 4 built (persistence + shareable box) on slices 1-3
+## status: slice 5 built (piano gadget) on slices 1-4
 
 design capture is [SPEC.md](SPEC.md), with oz's decisions, tacitus's
 proposals, and open questions attributed separately. slice 1 was oz's
@@ -98,12 +98,33 @@ box remember, and handable:
   up, never clobbered without asking. state local-only; nothing
   uploaded, no accounts.
 
-no piano/visual gadgets, no recorder/notepad, no field guides yet.
+slice 5 (oz's choice 2026-12-17, over the visual toy) opens the
+piano compartment:
+
+- `src/piano.mjs` — pure piano logic: scale catalog as tone sets
+  (modes, harmonic/melodic minor, pentatonics, blues, whole tone,
+  diminished, chromatic), keyboard geometry (two octaves of scale
+  degrees + root cap, adjacent key = next degree, key width signals
+  density), twelve-dot ring semantics (transpose rotates, tap a
+  filled dot mode-shifts, toggle dots for a custom scale), velocity
+  from pressure or key position, notes recorded as pitches +
+  provenance into note clips (never key coordinates), pre-piano
+  boxes gain the gadget on load.
+- web face: multitouch all-white keyboard with glissando, sustained
+  voice per finger through the shared filter (xy bends it), mini-ring
+  constellation picker + big ring (drag/tap/long-press), no names or
+  numbers on the front panel, exact scale/root on the back panel,
+  keys track in both scenes + sequencer grid, playback lights keys.
+- dsl vocabulary grew (`piano`/`note`/`notes`, scales catalog) in
+  the bacchus declaration (0.3); generated artifacts regenerated,
+  drift green.
+
+no visual gadget, no recorder/notepad, no field guides yet.
 
 ## running
 
 ```sh
-npm test          # node --test, 50 tests
+npm test          # node --test, 59 tests
 python3 -m http.server 8931   # then open localhost:8931 (the face)
 npm run proof     # writes proof.wav, prints scheduled events
 npm run regen     # regenerate bacchus artifacts (needs go + bacchus-nauer)
@@ -119,4 +140,5 @@ artifacts fail loudly.
 feature lists and test-case mapping: [docs/slice-1.md](docs/slice-1.md),
 [docs/slice-2.md](docs/slice-2.md),
 [docs/slice-3.md](docs/slice-3.md),
-[docs/slice-4.md](docs/slice-4.md).
+[docs/slice-4.md](docs/slice-4.md),
+[docs/slice-5.md](docs/slice-5.md).

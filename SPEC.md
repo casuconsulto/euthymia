@@ -840,3 +840,62 @@ links carry no buffers (files do), one saved box + one backup (no
 box shelf), dsl import replaces musical content wholesale. next
 slice candidates: piano gadget, visual toy, notepad anchor model,
 program-layer variables/conditionals.
+
+## 19. slice 5 build record (2026-12-17)
+
+oz chose the piano gadget over the visual toy (2026-12-17 ~00:14
+cst). built:
+
+- `src/piano.mjs` (pure, node-tested): scale catalog as tone sets
+  (seven modes, harmonic/melodic minor, major/minor pentatonic,
+  blues, whole tone, diminished, chromatic); keyboard geometry per
+  oz's decisions (all white keys, unlabeled, stretches/shrinks with
+  the scale, root indicated) with tacitus's proposals built in and
+  labeled (adjacent key = next scale degree, two octaves + root
+  cap, key width signals density, root as landmark notch);
+  twelve-dot ring semantics (root at top, filled = available tone;
+  drag rotates = transpose, tap a filled dot = mode shift, tap
+  empty / long-press filled toggles a custom scale, root tone
+  cannot be toggled away); velocity from pressure with key-position
+  fallback; notes record as pitches + provenance (scale/root at
+  play time) into note clips, never key coordinates; note clips
+  project to steps, fossilize with pitch named, edit in the
+  sequencer grid; pre-piano boxes gain the gadget on load (default
+  scale, empty keys track per scene).
+- web face: ♩ compartment + tab; multitouch all-white keyboard,
+  glissando by sliding, sustained voice per finger through the
+  shared filter (the xy pad bends it), mini-ring constellation
+  picker and big ring with drag/tap/long-press gestures, no names
+  or numbers on the front panel, exact scale/root/octave on the
+  back panel, record + quantize toggles consistent with drums,
+  octave shift, clear, keys track seeded in both scenes, playback
+  lights the key a pitch lands on.
+- dsl: `piano scale <name> root <pc> octave <n> tones <csv>` and
+  `clip <name> notes` + `note …` lines round-trip; bacchus
+  declaration 0.3 (keywords + scales catalog), regenerated, drift
+  check green. scale/root/octave + note clips ride the slice-4
+  envelope and share links.
+
+proof level: node --test 59/59 (50 + 9 piano). shell verification
+in jsdom against the real web face (headless chromium unavailable
+this run: meta-chromium policy-gated, browser download approval
+timed out — phone-width layout/screenshot proof owed): skip
+opening, ♩ compartment opens, 15 ionian keys / 7 filled ring dots /
+3 root notches, mini-rings carry no front-panel text, back panel
+names the scale, multitouch two fingers + glissando recorded
+pitches with provenance and no coordinates, playback lit keys,
+pentatonic 11 keys / chromatic 25 / ionian 15, ring tap mode-shift
+to dorian, ring drag transpose, empty-dot custom scale, octave
+shift, dsl piano/note lines, keys track editable in the sequencer,
+save + deserialize round-trip with scale/root/notes intact, zero
+window errors. preview deploy via driver, token-verified, curl 200
+with the piano view in the served html. owed device check: oz's
+phone for key feel, glissando, ring gestures, and phone-width
+layout (six tabs now).
+
+honest gaps: one founding voice, no per-note editorial face beyond
+sequencer grid + clear, ring gestures are discoverable only via
+the back-panel hint (field-guide territory), no visual toy /
+notepad / field recorder yet. next slice candidates: visual toy,
+notepad anchor model, program-layer variables/conditionals, field
+recorder.
