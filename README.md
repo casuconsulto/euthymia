@@ -9,7 +9,7 @@ euthymia is supposed to be the human default affect, and that default
 should be curiosity and intrigue. most software defaults to a settings
 screen. this one defaults to poking the gadget to see what it does.
 
-## status: slice 3 built (drum pads + companion) on slices 1-2
+## status: slice 4 built (persistence + shareable box) on slices 1-3
 
 design capture is [SPEC.md](SPEC.md), with oz's decisions, tacitus's
 proposals, and open questions attributed separately. slice 1 was oz's
@@ -81,13 +81,29 @@ opens the ajar compartment:
 - dsl vocabulary grew (voice/hit keywords, voices catalog) in the
   bacchus declaration; generated artifacts regenerated, drift green.
 
+slice 4 (oz's choice 2026-12-16, over the piano gadget) makes the
+box remember, and handable:
+
+- `src/persist.mjs` — versioned box envelope (project + ui + sample
+  custody), v0 migration, corrupt/future payloads teach instead of
+  crashing, share-link encode/decode (deflate + base64url, fragment
+  only, buffers never ride in links and the note names what was
+  dropped), url size honesty with file fallback.
+- web shell: autosave to indexeddb (last-good backup kept, quota
+  failure degrades visibly, never silent), returning users land in
+  their box (wander again from the share panel), share panel on the
+  dsl view — copy share link, export/import box file (picker +
+  drag-and-drop, samples included), copy/import dsl text, start
+  fresh. shared links and imports fork: your saved box is backed
+  up, never clobbered without asking. state local-only; nothing
+  uploaded, no accounts.
+
 no piano/visual gadgets, no recorder/notepad, no field guides yet.
-sampled buffers live in memory only; name + source serialize.
 
 ## running
 
 ```sh
-npm test          # node --test, 46 tests
+npm test          # node --test, 50 tests
 python3 -m http.server 8931   # then open localhost:8931 (the face)
 npm run proof     # writes proof.wav, prints scheduled events
 npm run regen     # regenerate bacchus artifacts (needs go + bacchus-nauer)
@@ -102,4 +118,5 @@ artifacts fail loudly.
 
 feature lists and test-case mapping: [docs/slice-1.md](docs/slice-1.md),
 [docs/slice-2.md](docs/slice-2.md),
-[docs/slice-3.md](docs/slice-3.md).
+[docs/slice-3.md](docs/slice-3.md),
+[docs/slice-4.md](docs/slice-4.md).

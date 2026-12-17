@@ -795,3 +795,48 @@ parameter fossils yet, drum clip editing is pads + clear (no per-hit
 editorial face), one kit. next slice candidates: piano gadget,
 visual toy, notepad anchor model, persistence + shareable box state,
 program-layer variables/conditionals.
+
+## 18. slice 4 build record (2026-12-16/17)
+
+oz chose persistence + shareable box state over the piano gadget
+(2026-12-16 ~23:59 cst). built:
+
+- `src/persist.mjs` (pure, node-tested): versioned envelope
+  (`euthymia-box` v1: project + ui + samples; history/functions do
+  not serialize), deserialize with v0 bare-project migration and
+  teaching errors for corrupt/future payloads, companion revived as
+  a trigger speaker, sample stripping for links that names what was
+  dropped, share encode/decode (deflate-raw when offered, base64url,
+  `#box=v1z.…` fragment only — never sent to a server), url budget
+  8000 chars with size honesty.
+- web shell: autosave to indexeddb (debounced mutation check +
+  hide/unload; previous box kept as last-good backup; quota/no-idb
+  degrades to localstorage without buffers and the note names the
+  missing samples — never silent loss). sampled-voice audio persists
+  as wav (10s custody cap) and re-decodes on load. returning users
+  land in their box; opening replayable (wander again); start fresh
+  backs up then clears. share panel on the dsl view: copy share
+  link, export box file (samples included), import box (picker +
+  drag-and-drop), copy/import dsl text. fork semantics (tacitus
+  proposal, built): shared link or import over a saved box asks
+  first; previous box backed up, not destroyed. state local-only,
+  no accounts, nothing uploaded.
+
+proof level: node --test 50/50 (46 + 4 persist). browser 390x844
+headless chromium, local serve of the deploy set: skip opening,
+toggle step into override, play + pad hit recorded, feed synthesized
+wav (sampled face revealed), save, reload — opening gone, view/
+overrides/hits/launches intact, sampled voice buffer restored from
+indexeddb; share link (1294 chars, note names the snare sample not
+riding) opened in a fresh context with same overrides/hits and the
+sample named but bufferless; fork prompt shown over an existing
+saved box, keep-mine preserved tempo; no page scroll. only console
+errors were favicon 404s, fixed with an inline icon. preview deploy
+via driver, token-verified. owed device check: oz's phone.
+
+honest gaps: no accounts/sync (by design), sample custody is
+per-box wav in indexeddb (field recorder library later), share
+links carry no buffers (files do), one saved box + one backup (no
+box shelf), dsl import replaces musical content wholesale. next
+slice candidates: piano gadget, visual toy, notepad anchor model,
+program-layer variables/conditionals.
