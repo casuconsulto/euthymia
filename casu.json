@@ -1,0 +1,17 @@
+{
+  "embed": {
+    "web": true,
+    "identity": {
+      "title": "euthymia",
+      "description": "a box full of peculiar gadgets. touch-first, multimodal, curiosity first.",
+      "canonical_url": "https://euthymia.casuconsulto.click/",
+      "image": "https://euthymia.casuconsulto.click/og-image.png",
+      "image_alt": "euthymia title card",
+      "twitter_card": "summary_large_image",
+      "theme_color": "#0a0d0b",
+      "favicon": "/favicon.svg",
+      "manifest": "/manifest.webmanifest"
+    },
+    "image_asset": "og-image.png"
+  }
+}
