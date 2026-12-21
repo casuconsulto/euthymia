@@ -1,5 +1,7 @@
 # euthymia — index
 
+what it is: a box full of peculiar gadgets. touch-first, multimodal, curiosity first.
+
 agents: read this first. generated 2026-12-20 from deploy-budget registry + directory listing (casu doctor debt batch); edit freely, facts over prose.
 
 readme heading: euthymia
