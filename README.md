@@ -90,7 +90,7 @@ prerequisites: Node.js for tests/proof; any static server for the
 face. no dependencies to install.
 
 ```sh
-npm test                      # node --test, 83 tests
+npm test                      # node --test, 82 tests
 python3 -m http.server 8931   # then open localhost:8931 (the face)
 npm run proof                 # renders a generated pattern to proof.wav,
                               # prints the scheduled events
