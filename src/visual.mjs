@@ -397,7 +397,7 @@ export function visualFrame({ pattern, seed = 1, params, pos = 0, time = 0, widt
     }
     ops.push({
       shape, x, y, r, rot: angle,
-      alpha: Math.min(0.9, (0.16 + p.intensity * 0.62) * (0.45 + r3 * 0.75)),
+      alpha: Math.min(0.9, (0.24 + p.intensity * 0.58) * (0.45 + r3 * 0.75)),
       hue: clamp01(p.hue + (r1 - 0.5) * 0.18),
       lineWidth: 1 + p.intensity * 2.5,
     });
@@ -420,7 +420,7 @@ export function frameFeatures(frame, previous = null) {
     for (let i = 0; i < n; i++) {
       moved += Math.hypot(ops[i].x - previous.ops[i].x, ops[i].y - previous.ops[i].y);
     }
-    motion = clamp01((moved / n) / 26);
+    motion = clamp01((moved / n) / 110);
   }
   return { brightness: clamp01(frame.brightness / BRIGHTNESS_CAP), motion, centroid };
 }

@@ -25,6 +25,13 @@ import {
   VIEWS, nextView, prevView, contextModel, stepTempo,
   makeUndoStack, unifyRecordArm,
 } from '../src/shell.mjs';
+import {
+  PATTERNS, PATTERN_IDS, VISUAL_PARAMS, ensureVisual, setPattern, setMode,
+  setVisualParam, toggleCue, dragCue, recordVisualParams, effectiveParams,
+  accompanyParams, fossilizeAccompaniment, makeTranslator, guardBrightness,
+  audioFeatures, musicalState, visualFrame, frameFeatures,
+  VISUAL_XY_BINDING, applyXyToVisual,
+} from '../src/visual.mjs';
 
 // --- seed project: two scenes, generated clips, one literal fossil ---
 // a fresh box; a saved/shared box replaces it at boot (slice 4)
@@ -73,6 +80,8 @@ seedScene('beta',
    ['hat', 2, 0.4], ['hat', 6, 0.4], ['hat', 10, 0.4], ['hat', 14, 0.4]],
   [[57, 0, 0.85, 4], [60, 4, 0.7, 3], [62, 8, 0.75, 3], [60, 12, 0.65, 3]]);
 
+ensureVisual(project); // alpha authored, beta accompanying: oz's "both"
+
 const state = {
   view: 'grid',
   scene: 'alpha',
@@ -83,6 +92,7 @@ const state = {
   quantize: true,
   recordArm: true, // one arm for every gadget (slice 6)
   xyTarget: 'pulse',
+  translatorOn: false, // visual->sound loop: a door, not a draft
   playing: false,
   step: -1,
   bar: 0,
@@ -94,7 +104,7 @@ const clipOf = (sceneName, trackName) =>
   sceneOf(sceneName).tracks.find((t) => t.name === trackName).clips[0];
 
 // --- audio: one shared filter is the sounding thing the xy pad bends -
-let ctx = null, filter = null, master = null, xyVoice = null;
+let ctx = null, filter = null, master = null, xyVoice = null, analyser = null;
 function ensureAudio() {
   if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return ctx; }
   ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -107,6 +117,12 @@ function ensureAudio() {
   filter.frequency.value = start.cutoff;
   filter.Q.value = start.resonance;
   filter.connect(master);
+  // analyser tap for the visual toy: sound driving visuals (oz).
+  // a tap, not a link in the chain — visuals never block audio.
+  analyser = ctx.createAnalyser();
+  analyser.fftSize = 256;
+  analyser.smoothingTimeConstant = 0.72;
+  master.connect(analyser);
   // xy tone voice: bends under thumb, gain follows touch
   const osc = ctx.createOscillator(); osc.type = 'sawtooth'; osc.frequency.value = 110;
   const gain = ctx.createGain(); gain.gain.value = 0;
@@ -256,6 +272,7 @@ function schedule() {
   while (nextStepTime < ctx.currentTime + 0.12) {
     const scene = sceneOf(state.scene);
     for (const track of scene.tracks) {
+      if (track.port === 'visual') continue; // visuals are seen, not scheduled as notes
       const clip = track.clips[0];
       if (clip.hits) {
         // sequencer drives the companion without pads (the seam)
@@ -323,6 +340,7 @@ function frame() {
     }
   }
   if (state.view === 'xy') drawXy();
+  if (state.view === 'visual' || state.translatorOn) drawVisual();
 }
 requestAnimationFrame(frame);
 
@@ -358,8 +376,9 @@ function renderContext() {
     `<i class="${i % 4 === 0 ? 'beat' : ''} ${i === m.step ? 'now' : ''}"></i>`).join('');
   // one capture grammar: every record/quantize toggle mirrors the arm
   for (const [id, on] of [['#drum-record', state.recordArm],
-    ['#piano-record', state.recordArm],
-    ['#drum-quantize', state.quantize], ['#piano-quantize', state.quantize]]) {
+    ['#piano-record', state.recordArm], ['#visual-record', state.recordArm],
+    ['#drum-quantize', state.quantize], ['#piano-quantize', state.quantize],
+    ['#visual-quantize', state.quantize]]) {
     const el = $(id);
     if (el) { el.classList.toggle('active', on); el.setAttribute('aria-pressed', String(on)); }
   }
@@ -397,6 +416,7 @@ function setView(view) {
   document.querySelectorAll('.view').forEach((v) =>
     v.classList.toggle('active', v.id === `view-${view}`));
   if (view === 'xy') sizeXyCanvas();
+  if (view === 'visual') sizeVisualCanvas();
   renderAll();
 }
 // thumb dock: compartments as labeled doors. shelf on the grid
@@ -409,7 +429,6 @@ $('#dock').innerHTML = VIEWS.map((v) => `
 document.querySelectorAll('.dock-btn').forEach((t) =>
   t.addEventListener('click', () => { ensureAudio(); setView(t.dataset.view); }));
 const SHUT = [
-  { glyph: '◐', label: 'visual · not yet' },
   { glyph: '▣', label: 'recorder · not yet' },
 ];
 $('#compartments').innerHTML =
@@ -477,7 +496,9 @@ function renderFossil() {
 // --- sequencer gadget -------------------------------------------------
 function renderSeq() {
   const clip = clipOf(state.scene, state.seqTrack);
-  $('#seq-track').innerHTML = sceneOf(state.scene).tracks.filter((t) => !t.clips[0].hits).map((t) =>
+  if (!sceneOf(state.scene).tracks.some((t) => t.name === state.seqTrack
+    && !t.clips[0].hits && t.clips[0].kind !== 'visual')) state.seqTrack = 'pulse';
+  $('#seq-track').innerHTML = sceneOf(state.scene).tracks.filter((t) => !t.clips[0].hits && t.clips[0].kind !== 'visual').map((t) =>
     `<button data-track="${t.name}" class="${t.name === state.seqTrack ? 'active' : ''}" aria-pressed="${t.name === state.seqTrack}">${t.name}</button>`).join('');
   document.querySelectorAll('#seq-track button').forEach((b) =>
     b.addEventListener('click', () => { state.seqTrack = b.dataset.track; renderSeq(); }));
@@ -595,6 +616,11 @@ function bendTo(x, y) {
     applyXyToCompanion(project.companion, xyToParams(DRUM_XY_BINDING, x, y));
     renderDsl();
   }
+  if (state.xyTarget === 'visual') {
+    // pad binds to the visual clip: x density, y spin (slice 7)
+    applyXyToVisual(clipOf(state.scene, 'visual'), xyToParams(VISUAL_XY_BINDING, x, y));
+    renderVisual(); renderDsl();
+  }
   const params = xyToParams(XY_BINDING, x, y);
   const t = ctx.currentTime;
   filter.frequency.setTargetAtTime(params.cutoff, t, 0.03);
@@ -648,7 +674,9 @@ document.querySelectorAll('#xy-target button').forEach((b) =>
       x.setAttribute('aria-pressed', String(x === b));
     });
     $('#xy-note').textContent = state.xyTarget === 'drums'
-      ? 'x tone · y decay (companion)' : 'x cutoff · y resonance';
+      ? 'x tone · y decay (companion)'
+      : state.xyTarget === 'visual' ? 'x density · y spin (visual)'
+      : 'x cutoff · y resonance';
   }));
 document.querySelectorAll('#xy-mode button').forEach((b) =>
   b.addEventListener('click', () => {
@@ -660,7 +688,8 @@ document.querySelectorAll('#xy-mode button').forEach((b) =>
   }));
 
 function drawXy() {
-  const g = canvas.getContext('2d');
+  const g = canvas.getContext?.('2d');
+  if (!g) return;
   const w = canvas.width, h = canvas.height;
   if (!w) return;
   g.clearRect(0, 0, w, h);
@@ -999,9 +1028,301 @@ $('#piano-clear').addEventListener('click', () => {
   renderScenes(); renderDsl();
 });
 
+
+// --- visual toy: last founding gadget (slice 7) --------------------
+// canvas 2d over webgl (tacitus call): audio has priority, visuals
+// drop resolution then frames first. front panel speaks shapes;
+// exact names on the back panel. authored clips are sequenced
+// material in the scene grid; accompanying clips are generated from
+// the music. both (oz).
+const visualClip = () => clipOf(state.scene, 'visual');
+const visualStage = $('#visual-stage');
+const visualCanvas = $('#visual-canvas');
+let visualScale = 1; // adaptive resolution: visuals degrade first
+let visualFrameCount = 0;
+let lastVisualFrame = null;
+let lastFeatures = { brightness: 0, motion: 0, centroid: 0.5 };
+let lastTranslatorOut = null;
+let guardedBg = 0;
+let lastDrawAt = 0;
+let drawCostEma = 8;
+const translator = makeTranslator({ amount: 0.7, baseCutoff: 1400 });
+let visualBend = null; // ephemeral gesture override; springs back
+const visualTouches = new Map();
+
+function sizeVisualCanvas() {
+  const r = visualStage.getBoundingClientRect();
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  visualCanvas.width = Math.max(1, Math.round(r.width * dpr * visualScale));
+  visualCanvas.height = Math.max(1, Math.round(r.height * dpr * visualScale));
+}
+window.addEventListener('resize', sizeVisualCanvas);
+
+function currentMusic() {
+  const scene = sceneOf(state.scene);
+  const score = musicalState(scene, state.step >= 0 ? state.step : 0);
+  if (analyser && state.playing) {
+    const bins = new Uint8Array(analyser.frequencyBinCount);
+    analyser.getByteFrequencyData(bins);
+    const heard = audioFeatures(bins);
+    // ears + score: analyser for energy, score for voices/pitch/step
+    return {
+      ...score,
+      level: Math.max(heard.level, score.level * 0.6),
+      bass: Math.max(heard.bass, score.bass * 0.6),
+      mid: Math.max(heard.mid, score.mid * 0.6),
+      treble: Math.max(heard.treble, score.treble * 0.6),
+    };
+  }
+  return score;
+}
+
+function drawVisual() {
+  const now = performance.now();
+  const dt = Math.min(0.1, (now - lastDrawAt) / 1000 || 1 / 60);
+  // frame dropping before audio ever notices: if drawing got
+  // expensive, halve resolution, then skip alternate frames
+  if (drawCostEma > 26 && visualScale > 0.4) {
+    visualScale = Math.max(0.4, visualScale * 0.7);
+    sizeVisualCanvas();
+  }
+  if (drawCostEma > 40 && visualFrameCount % 2 === 1 && state.view !== 'visual') return;
+  lastDrawAt = now;
+  const clip = visualClip();
+  if (!clip) return;
+  const music = currentMusic();
+  const params = effectiveParams(clip, { pos: state.pos ?? 0, music });
+  if (visualBend) { params.density = visualBend.density; params.spin = visualBend.spin; }
+  const w = visualCanvas.width || 390, h = visualCanvas.height || 500;
+  const frame = visualFrame({
+    pattern: clip.visual.pattern, seed: clip.visual.seed, params,
+    pos: state.pos ?? 0, time: now / 1000, width: w, height: h,
+  });
+  lastFeatures = frameFeatures(frame, lastVisualFrame);
+  lastVisualFrame = frame;
+  visualFrameCount++;
+  // sound -> visuals -> sound: translator reads frame features,
+  // damped + limited in src/visual.mjs; off unless oz opens the door
+  if (state.translatorOn && ctx && filter) {
+    lastTranslatorOut = translator.update(lastFeatures, dt);
+    const t = ctx.currentTime;
+    filter.frequency.setTargetAtTime(lastTranslatorOut.cutoff, t, 0.05);
+    filter.Q.setTargetAtTime(lastTranslatorOut.resonance, t, 0.05);
+  }
+  const g = visualCanvas.getContext?.('2d');
+  if (!g || state.view !== 'visual') return;
+  const started = performance.now();
+  guardedBg = guardBrightness(guardedBg, frame.brightness * 0.22, dt);
+  g.fillStyle = `rgb(${Math.round(8 + guardedBg * 30)},${Math.round(13 + guardedBg * 42)},${Math.round(11 + guardedBg * 34)})`;
+  g.fillRect(0, 0, w, h);
+  for (const op of frame.ops) {
+    const hue = Math.round(op.hue * 360);
+    g.strokeStyle = `hsla(${hue},72%,66%,${op.alpha})`;
+    g.fillStyle = `hsla(${hue},72%,62%,${op.alpha * 0.55})`;
+    g.lineWidth = op.lineWidth;
+    g.beginPath();
+    if (op.shape === 'ring') {
+      g.arc(op.x, op.y, op.r, 0, Math.PI * 2); g.stroke();
+    } else if (op.shape === 'cross') {
+      const c = Math.cos(op.rot) * op.r, s2 = Math.sin(op.rot) * op.r;
+      g.moveTo(op.x - c, op.y - s2); g.lineTo(op.x + c, op.y + s2);
+      g.moveTo(op.x + s2, op.y - c); g.lineTo(op.x - s2, op.y + c);
+      g.stroke();
+    } else if (op.shape === 'petal') {
+      g.ellipse(op.x, op.y, op.r, op.r * 0.42, op.rot, 0, Math.PI * 2);
+      g.fill(); g.stroke();
+    } else { // triangle
+      for (let i = 0; i < 3; i++) {
+        const a = op.rot + (i / 3) * Math.PI * 2;
+        const px = op.x + Math.cos(a) * op.r, py = op.y + Math.sin(a) * op.r;
+        i ? g.lineTo(px, py) : g.moveTo(px, py);
+      }
+      g.closePath(); g.fill(); g.stroke();
+    }
+  }
+  // touch landmark: ring + dot, shape not color
+  for (const p of visualTouches.values()) {
+    g.strokeStyle = '#bdeaff'; g.lineWidth = 2;
+    g.beginPath(); g.arc(p.x * w, (1 - p.y) * h, 22, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = '#bdeaff';
+    g.beginPath(); g.arc(p.x * w, (1 - p.y) * h, 4, 0, Math.PI * 2); g.fill();
+  }
+  drawCostEma = drawCostEma * 0.9 + (performance.now() - started) * 0.1;
+  // cue lane playhead, cached nodes, class toggle only
+  document.querySelectorAll('#cue-lane .cue').forEach((el) =>
+    el.classList.toggle('playhead', Number(el.dataset.step) === state.step));
+}
+
+function renderVisual() {
+  const clip = visualClip();
+  if (!clip) return;
+  $('#pattern-row').innerHTML = PATTERN_IDS.map((id) => `
+    <button class="pattern-btn ${clip.visual.pattern === id ? 'active' : ''}"
+      data-pattern="${id}" aria-label="pattern ${id}"
+      aria-pressed="${clip.visual.pattern === id}">${PATTERNS[id].glyph}</button>`).join('');
+  document.querySelectorAll('.pattern-btn').forEach((el) =>
+    el.addEventListener('click', () => {
+      ensureAudio();
+      setPattern(visualClip(), el.dataset.pattern);
+      renderVisual(); renderDsl();
+    }));
+  const lane = $('#cue-lane');
+  lane.classList.toggle('accompanying', clip.mode === 'accompanying');
+  lane.innerHTML = Array.from({ length: 16 }, (_, i) => {
+    const cue = clip.cues.find((c) => c.step === i);
+    return `<button class="cue ${cue ? 'on' : 'off'} ${i % 4 === 0 ? 'beat' : ''}"
+      data-step="${i}" role="gridcell"
+      aria-label="cue step ${i + 1} ${cue ? `on, intensity ${cue.value}` : 'off'}">
+      <span class="fill" style="height:${Math.round((cue?.value ?? 0.1) * 72)}%"></span>
+    </button>`;
+  }).join('');
+  document.querySelectorAll('#cue-lane .cue').forEach((el) => wireCue(el));
+  document.querySelectorAll('#visual-mode button').forEach((b) => {
+    const active = b.dataset.mode === clip.mode;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-pressed', String(active));
+  });
+  $('#visual-name').textContent =
+    `${clip.visual.pattern} · ${clip.mode} · seed ${clip.visual.seed}`;
+  $('#visual-fossilize').hidden = clip.mode !== 'accompanying';
+  const tr = $('#visual-translator');
+  tr.setAttribute('aria-pressed', String(state.translatorOn));
+  tr.classList.toggle('active', state.translatorOn);
+  for (const param of VISUAL_PARAMS) {
+    const slider = $(`#vp-${param}`);
+    if (slider && document.activeElement !== slider) slider.value = clip.visual.params[param];
+  }
+  $('#seed-value').textContent = clip.visual.seed;
+}
+
+function wireCue(el) {
+  const index = Number(el.dataset.step);
+  let startY = null, moved = 0, lastUnits = 0;
+  el.addEventListener('pointerdown', (e) => {
+    ensureAudio();
+    el.setPointerCapture?.(e.pointerId);
+    startY = e.clientY; moved = 0; lastUnits = 0;
+  });
+  el.addEventListener('pointermove', (e) => {
+    if (startY == null) return;
+    const dy = startY - e.clientY;
+    moved = Math.max(moved, Math.abs(dy));
+    const units = dy / 140;
+    if (Math.abs(units - lastUnits) > 0.03) {
+      dragCue(visualClip(), index, units - lastUnits);
+      lastUnits = units;
+      renderVisual(); renderDsl();
+    }
+  });
+  el.addEventListener('pointerup', () => {
+    if (startY != null && moved < 8) {
+      toggleCue(visualClip(), index);
+      if (visualClip().mode === 'accompanying') {
+        toast('cues stand down while accompanying — fossilize to keep this music as cues');
+      }
+      renderVisual(); renderScenes(); renderDsl();
+    }
+    startY = null;
+  });
+}
+
+// touch performance surface: drag bends density/spin. ephemeral by
+// default (performative, oz); playing + armed records the parameter
+// results + provenance, never the coordinates (capture law).
+function visualPoint(e) {
+  const r = visualStage.getBoundingClientRect();
+  return {
+    x: Math.min(1, Math.max(0, (e.clientX - r.left) / Math.max(1, r.width))),
+    y: Math.min(1, Math.max(0, 1 - (e.clientY - r.top) / Math.max(1, r.height))),
+  };
+}
+function bendVisual(p) {
+  visualBend = { density: p.x, spin: p.y };
+  $('#visual-hint').style.display = 'none';
+  if (state.playing && state.recordArm) {
+    recordVisualParams(visualClip(), {
+      at: state.pos ?? 0, params: { ...visualBend },
+      source: 'visual-touch', binding: VISUAL_XY_BINDING,
+    });
+  }
+}
+visualStage.addEventListener('pointerdown', (e) => {
+  ensureAudio();
+  visualStage.setPointerCapture?.(e.pointerId);
+  const p = visualPoint(e);
+  visualTouches.set(e.pointerId, p);
+  bendVisual(p);
+});
+visualStage.addEventListener('pointermove', (e) => {
+  if (!visualTouches.has(e.pointerId)) return;
+  const p = visualPoint(e);
+  visualTouches.set(e.pointerId, p);
+  bendVisual(p);
+});
+const releaseVisual = (e) => {
+  visualTouches.delete(e.pointerId);
+  if (!visualTouches.size) {
+    visualBend = null; // springs back: recording was never the intent
+    renderDsl();
+  }
+};
+visualStage.addEventListener('pointerup', releaseVisual);
+visualStage.addEventListener('pointercancel', releaseVisual);
+
+document.querySelectorAll('#visual-mode button').forEach((b) =>
+  b.addEventListener('click', () => {
+    setMode(visualClip(), b.dataset.mode);
+    toast(b.dataset.mode === 'accompanying'
+      ? 'accompanying — the music writes the visuals'
+      : 'authored — cues and params are the score');
+    renderVisual(); renderScenes(); renderDsl();
+  }));
+$('#visual-record').addEventListener('click', toggleArm);
+$('#visual-quantize').addEventListener('click', toggleQuantize);
+$('#visual-clear').addEventListener('click', () => {
+  visualClip().cues = [];
+  toast('visual cues cleared — undo in the top band');
+  renderVisual(); renderScenes(); renderDsl();
+});
+$('#visual-translator').addEventListener('click', () => {
+  ensureAudio();
+  state.translatorOn = !state.translatorOn;
+  toast(state.translatorOn
+    ? 'visual→sound on — brightness bends the filter, damped and limited'
+    : 'visual→sound off');
+  renderVisual();
+});
+$('#visual-fossilize').addEventListener('click', () => {
+  const clip = visualClip();
+  const scene = sceneOf(state.scene);
+  const samples = Array.from({ length: 16 }, (_, step) => ({
+    step,
+    intensity: accompanyParams(musicalState(scene, step)).intensity,
+  }));
+  const fossil = fossilizeAccompaniment(clip, samples);
+  const track = scene.tracks.find((t) => t.name === 'visual');
+  track.clips[0] = fossil;
+  toast('accompaniment fossilized — now authored cues you can edit');
+  renderVisual(); renderScenes(); renderDsl();
+});
+for (const param of VISUAL_PARAMS) {
+  $(`#vp-${param}`).addEventListener('input', (e) => {
+    setVisualParam(visualClip(), param, Number(e.target.value));
+    renderDsl();
+  });
+}
+$('#seed-down').addEventListener('click', () => {
+  visualClip().visual.seed = Math.max(1, visualClip().visual.seed - 1);
+  renderVisual(); renderDsl();
+});
+$('#seed-up').addEventListener('click', () => {
+  visualClip().visual.seed += 1;
+  renderVisual(); renderDsl();
+});
+
 // --- dsl view: representation of what is visually present -------------
 function renderDsl() { $('#dsl-text').textContent = print(project); }
-function renderAll() { renderScenes(); renderSeq(); renderPads(); renderPiano(); renderFossil(); renderDsl(); renderContext(); }
+function renderAll() { renderScenes(); renderSeq(); renderPads(); renderPiano(); renderVisual(); renderFossil(); renderDsl(); renderContext(); }
 
 // --- opening: thin first sixty seconds, skip always available --------
 const openingLines = {
@@ -1104,6 +1425,7 @@ const uiSnapshot = () => ({
   seqTrack: state.seqTrack, dragMode: state.dragMode,
   drumVoice: state.drumVoice, quantize: state.quantize,
   recordArm: state.recordArm, xyTarget: state.xyTarget,
+  translatorOn: state.translatorOn,
 });
 const currentBox = () => serializeBox(project, uiSnapshot(), Object.fromEntries(samplesData));
 
@@ -1168,6 +1490,7 @@ function applyBox(box, { keepOpening = false } = {}) {
   project = box.project;
   project.companion ??= makeCompanion();
   ensurePiano(project); // dsl imports may arrive pre-piano
+  ensureVisual(project); // ...or pre-visual
   recorder = makeXyRecorder(project, { track: 'pulse' });
   samplesData.clear(); sampleBuffers.clear();
   for (const [voice, sample] of Object.entries(box.samples ?? {})) {
@@ -1317,4 +1640,12 @@ window.__euthymia = {
   get project() { return project; }, state, pads, sampleBuffers, samplesData,
   adoptSample, saveBox, currentBox,
   get audioState() { return ctx?.state ?? 'none'; },
+  get visualClip() { return visualClip(); },
+  visualState: () => ({
+    mode: visualClip()?.mode, pattern: visualClip()?.visual.pattern,
+    translatorOn: state.translatorOn, frames: visualFrameCount,
+    features: lastFeatures, translatorOut: lastTranslatorOut,
+    scale: visualScale,
+  }),
+  drawVisual,
 };

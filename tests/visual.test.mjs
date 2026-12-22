@@ -204,6 +204,8 @@ test('frame plan: deterministic, capped, shape-distinct, bounded', () => {
   const dense = visualFrame({ pattern: 'lattice', seed: 1, params: { ...params, density: 1 }, pos: 0, time: 0, width: 390, height: 500 });
   assert.ok(dense.ops.length > sparse.ops.length, 'density scales the field');
   assert.ok(dense.ops.length <= MAX_OPS, 'even max density respects the op budget');
+  const next = visualFrame({ pattern: 'rings', seed: 7, params, pos: 2.53, time: 1.216, width: 390, height: 500 });
+  assert.ok(frameFeatures(next, a).motion < 0.7, 'motion does not saturate frame-to-frame');
   const feats = frameFeatures(a);
   for (const k of ['brightness', 'motion', 'centroid']) assert.ok(feats[k] >= 0 && feats[k] <= 1);
 });

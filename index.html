@@ -66,6 +66,7 @@
         <div class="segmented" id="xy-target" role="group" aria-label="xy target">
           <button data-target="pulse" class="active" aria-pressed="true">pulse</button>
           <button data-target="drums" aria-pressed="false">drums</button>
+          <button data-target="visual" aria-pressed="false">visual</button>
         </div>
       </div>
     </section>
@@ -124,6 +125,45 @@
       </div>
     </section>
 
+
+    <section id="view-visual" class="view" aria-label="visual toy">
+      <div id="visual-stage" role="application" aria-label="visual surface: drag to bend density and spin">
+        <canvas id="visual-canvas"></canvas>
+        <div id="visual-hint">◐</div>
+      </div>
+      <div id="pattern-row" role="group" aria-label="pattern shapes"></div>
+      <div id="cue-lane" role="grid" aria-label="visual cue lane, 16 steps"></div>
+      <div class="backpanel" id="visual-back">
+        <span id="visual-name">rings · authored · seed 7</span>
+        <div class="segmented" id="visual-mode" role="group" aria-label="visual mode">
+          <button data-mode="authored" class="active" aria-pressed="true">authored</button>
+          <button data-mode="accompanying" aria-pressed="false">accompanying</button>
+        </div>
+        <div class="segmented" role="group" aria-label="capture">
+          <button id="visual-record" class="active" aria-pressed="true">record</button>
+          <button id="visual-quantize" class="active" aria-pressed="true">quantize</button>
+        </div>
+        <button id="visual-translator" aria-pressed="false" title="visual features drive the shared filter: sound to visuals to sound">visual→sound</button>
+        <button id="visual-fossilize" hidden>fossilize</button>
+        <button id="visual-clear" class="destructive">clear cues</button>
+      </div>
+      <details id="visual-settings">
+        <summary>seed + params</summary>
+        <div class="visual-sliders">
+          <label>density <input id="vp-density" type="range" min="0" max="1" step="0.01"></label>
+          <label>spin <input id="vp-spin" type="range" min="0" max="1" step="0.01"></label>
+          <label>spread <input id="vp-spread" type="range" min="0" max="1" step="0.01"></label>
+          <label>react <input id="vp-react" type="range" min="0" max="1" step="0.01"></label>
+          <div class="seed-row">
+            <span>seed</span>
+            <button id="seed-down" aria-label="seed down">−</button>
+            <span id="seed-value">7</span>
+            <button id="seed-up" aria-label="seed up">+</button>
+          </div>
+        </div>
+      </details>
+    </section>
+
     <section id="view-dsl" class="view" aria-label="dsl view">
       <pre id="dsl-text" aria-label="dsl representation of the box"></pre>
       <div class="backpanel" id="share-back">
@@ -154,7 +194,7 @@
       <p id="opening-line">you were wandering around one day…</p>
       <button id="box" aria-label="the box">
         <span id="box-lid"></span>
-        <span id="box-body"><i class="blink">◎</i><i>▦</i><i>◍</i><i>♩</i></span>
+        <span id="box-body"><i class="blink">◎</i><i>▦</i><i>◍</i><i>♩</i><i>◐</i></span>
       </button>
       <p id="opening-sub"></p>
     </div>
