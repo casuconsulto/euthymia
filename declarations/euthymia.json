@@ -2,7 +2,7 @@
   "bacchus": 1,
   "language": {
     "name": "euthymia",
-    "version": "0.3",
+    "version": "0.4",
     "fileExtensions": [
       ".euthymia"
     ],
@@ -271,6 +271,30 @@
           "custom"
         ],
         "open": false
+      },
+      {
+        "name": "patterns",
+        "resolution": "namespaced",
+        "unknown": "warning",
+        "entries": [
+          "rings",
+          "lattice",
+          "bloom",
+          "shards"
+        ],
+        "open": false
+      },
+      {
+        "name": "visual-params",
+        "resolution": "namespaced",
+        "unknown": "warning",
+        "entries": [
+          "density",
+          "spin",
+          "spread",
+          "react"
+        ],
+        "open": false
       }
     ]
   },
@@ -302,7 +326,7 @@
     },
     {
       "name": "clip",
-      "description": "a clip on the current track: literal steps, a generator, or a definition use",
+      "description": "a clip on the current track: literal steps, drums, notes, visual, a generator, or a definition use",
       "usage": "clip kick steps x...x... note 36"
     },
     {
@@ -348,7 +372,7 @@
     {
       "name": "mode",
       "description": "visual clip mode: authored or accompanying",
-      "usage": "clip glow mode accompanying gen prob density 0.4 steps 16"
+      "usage": "clip glow mode accompanying visual pattern bloom seed 3 density 0.5 spin 0.5 spread 0.5 react 1"
     },
     {
       "name": "voice",
@@ -374,6 +398,21 @@
       "name": "note",
       "description": "a pitch recorded into a note clip, with provenance and the scale/root it was played under; never key coordinates",
       "usage": "note 62 step 0 vel 0.9 len 2 source piano scale dorian root 2"
+    },
+    {
+      "name": "visual",
+      "description": "visual clip: pattern, seed, and params (density/spin/spread/react); mode authored is sequenced material, accompanying is generated from the music \u2014 both (oz). front panel shows pattern shapes, never names",
+      "usage": "clip glow mode authored visual pattern rings seed 7 density 0.6 spin 0.4 spread 0.5 react 0.3"
+    },
+    {
+      "name": "cue",
+      "description": "a sequenced visual intensity cue at a step, with provenance; visuals are sequencable",
+      "usage": "cue 0 1 source cue-lane"
+    },
+    {
+      "name": "vparam",
+      "description": "recorded visual gesture results: parameter values with provenance, never touch coordinates",
+      "usage": "vparam density points 0:0.2 8:0.8 source visual-touch"
     }
   ],
   "contexts": {
@@ -425,7 +464,7 @@
     "dryRun": "resolve"
   },
   "docs": {
-    "syntax": "one statement per line. tempo/meter/grid set project ground. scene starts a scene; track adds a track to it; clip adds a clip to the current track, as literal steps, gen <prim> <slot> <value>..., or use <def>. then chains transforms. override records a delta over generated material. param records parameter values with provenance. launch schedules scenes; launches capture into the timeline. the score layer is isomorphic with touch; the program layer (gen/then/def) is the superset touch cannot easily express. voice lines state the percussive companion (per-voice pitch/decay/tone, source synth or sample with the fed recording named). clip <name> drums holds hit lines: triggers with step, velocity, provenance. piano states the piano gadget (scale/root/octave/tones; names are back-panel vocabulary, the front panel is a twelve-dot ring). clip <name> notes holds note lines: pitches with step, velocity, length, provenance."
+    "syntax": "one statement per line. tempo/meter/grid set project ground. scene starts a scene; track adds a track to it; clip adds a clip to the current track, as literal steps, gen <prim> <slot> <value>..., or use <def>. then chains transforms. override records a delta over generated material. param records parameter values with provenance. launch schedules scenes; launches capture into the timeline. the score layer is isomorphic with touch; the program layer (gen/then/def) is the superset touch cannot easily express. voice lines state the percussive companion (per-voice pitch/decay/tone, source synth or sample with the fed recording named). clip <name> drums holds hit lines: triggers with step, velocity, provenance. piano states the piano gadget (scale/root/octave/tones; names are back-panel vocabulary, the front panel is a twelve-dot ring). clip <name> notes holds note lines: pitches with step, velocity, length, provenance. clip <name> mode <authored|accompanying> visual pattern <rings|lattice|bloom|shards> seed <n> density <f> spin <f> spread <f> react <f> holds cue lines (sequenced intensity) and vparam lines (recorded gesture parameter values with provenance, never coordinates). authored visuals are equal compositional material; accompanying visuals are generated from the music; both."
   },
   "editor": {
     "scopeName": "source.euthymia",
