@@ -9,6 +9,9 @@ import { createProject, addScene, addTrack, addClip, recordParam } from './subst
 import { makeGeneratedClip, overrideStep } from './generate.mjs';
 import { makeCompanion, makeDrumClip, recordHit, feedCompanion, setVoiceParam, VOICE_IDS } from './drums.mjs';
 import { makePiano, makeNoteClip, recordNote, SCALE_IDS } from './piano.mjs';
+import {
+  makeVisualClip, recordCue, recordVisualParams, PATTERN_IDS, VISUAL_PARAMS,
+} from './visual.mjs';
 
 const primByName = new Map(TABLES.prims.map((p) => [p.name, p]));
 export const GENERATOR_NAMES = ['euclidean', 'prob'];
@@ -171,6 +174,23 @@ export function parse(text) {
         } else if (body[0] === 'notes') {
           clip = makeNoteClip(name);
           if (mode) clip.mode = mode;
+        } else if (body[0] === 'visual') {
+          // clip <name> mode <authored|accompanying> visual pattern <p>
+          // seed <n> density <f> spin <f> spread <f> react <f> — exact
+          // names here and on the back panel, shapes on the front (oz)
+          const pairs = {};
+          for (let i = 1; i < body.length; i += 2) pairs[body[i]] = body[i + 1];
+          if (!PATTERN_IDS.includes(pairs.pattern)) {
+            throw teachingError('pattern', pairs.pattern, PATTERN_IDS);
+          }
+          const params = {};
+          for (const param of VISUAL_PARAMS) {
+            if (pairs[param] !== undefined) params[param] = Number(pairs[param]);
+          }
+          clip = makeVisualClip(name, {
+            mode: mode ?? 'authored', pattern: pairs.pattern,
+            seed: Number(pairs.seed ?? 1), params,
+          });
         } else if (body[0] === 'gen') {
           clip = makeGeneratedClip({ name, mode, gen: parseGen(body.slice(1)) });
         } else if (body[0] === 'use') {
@@ -182,7 +202,7 @@ export function parse(text) {
           clip = makeGeneratedClip({ name, mode, gen, provenance: { fromDef: defName } });
           clip.use = { def: defName, overrides: parseSlots(gen.prim, body.slice(2)) };
         } else {
-          throw new Error(`clip ${name}: expected steps, drums, notes, gen, or use`);
+          throw new Error(`clip ${name}: expected steps, drums, notes, visual, gen, or use`);
         }
         addClip(track, clip);
         clipsByName.set(name, clip);
@@ -215,6 +235,43 @@ export function parse(text) {
           quantize: false, source: pairs.source ?? 'piano',
           piano: pairs.scale ? { scale: pairs.scale, root: Number(pairs.root ?? 0) } : null,
         });
+        break;
+      }
+      case 'cue': {
+        // cue <step> <value> source <src> — into the most recent
+        // visual clip; sequenced intensity + provenance (slice 7)
+        const clip = [...clipsByName.values()].reverse().find((c) => c.kind === 'visual');
+        if (!clip) throw new Error('cue outside a visual clip');
+        const pairs = {};
+        for (let i = 2; i < rest.length; i += 2) pairs[rest[i]] = rest[i + 1];
+        recordCue(clip, {
+          step: Number(rest[0]), value: Number(rest[1] ?? 0.85),
+          source: pairs.source ?? 'cue-lane',
+        });
+        break;
+      }
+      case 'vparam': {
+        // vparam <param> points <at:value>... source <src> — recorded
+        // gesture results on the most recent visual clip; parameter
+        // values + provenance, never coordinates (capture law)
+        const clip = [...clipsByName.values()].reverse().find((c) => c.kind === 'visual');
+        if (!clip) throw new Error('vparam outside a visual clip');
+        const param = rest[0];
+        if (!VISUAL_PARAMS.includes(param)) throw teachingError('visual param', param, VISUAL_PARAMS);
+        let source = 'visual-touch';
+        for (let i = 2; i < rest.length; i++) {
+          if (rest[i] === 'source') source = rest[++i];
+          else if (rest[i].includes(':')) {
+            const [at, value] = rest[i].split(':').map(Number);
+            // bypass thinning: canonical text states every point
+            clip.paramPoints.push({ param, at, value, provenance: { source } });
+          }
+        }
+        clip.paramPoints.sort((a, b) => a.at - b.at || a.param.localeCompare(b.param));
+        // source may follow points; restate provenance from the line
+        for (const point of clip.paramPoints) {
+          if (point.param === param) point.provenance.source = source;
+        }
         break;
       }
       case 'override': {
@@ -315,6 +372,17 @@ export function print(project) {
           lines.push(`clip ${clip.name} ${mode}drums`);
           for (const hit of clip.hits) {
             lines.push(`hit ${hit.voice} step ${hit.step} vel ${hit.vel} source ${hit.provenance.source}`);
+          }
+        } else if (clip.kind === 'visual') {
+          const v = clip.visual;
+          lines.push(`clip ${clip.name} mode ${clip.mode} visual pattern ${v.pattern} seed ${v.seed} density ${v.params.density} spin ${v.params.spin} spread ${v.params.spread} react ${v.params.react}`);
+          for (const cue of clip.cues ?? []) {
+            lines.push(`cue ${cue.step} ${cue.value} source ${cue.provenance.source}`);
+          }
+          for (const param of VISUAL_PARAMS) {
+            const points = (clip.paramPoints ?? []).filter((pt) => pt.param === param);
+            if (!points.length) continue;
+            lines.push(`vparam ${param} points ${points.map((pt) => `${pt.at}:${pt.value}`).join(' ')} source ${points[0].provenance.source}`);
           }
         } else if (clip.notes) {
           lines.push(`clip ${clip.name} ${mode}notes`);

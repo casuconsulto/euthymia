@@ -141,6 +141,19 @@ export function resolveClip(clip) {
     }
     return steps;
   }
+  if (clip.kind === 'visual') {
+    // visual clip (slice 7): cues are the score; steps are a
+    // projection for scene minis (cue intensity names the step).
+    // accompanying clips project their resting pulse: every beat.
+    const steps = Array.from({ length: clip.length ?? 16 }, () => ({ on: false }));
+    if (clip.mode === 'accompanying') {
+      for (let i = 0; i < steps.length; i += 4) steps[i] = { on: true, vel: 0.7 };
+    }
+    for (const cue of clip.cues ?? []) {
+      steps[cue.step % steps.length] = { on: true, vel: cue.value };
+    }
+    return steps;
+  }
   if (clip.notes) {
     // note clip (piano, slice 5): pitches are the score; steps are a
     // projection (loudest note at the step names the step)
@@ -227,6 +240,27 @@ export function captureTimeline(project) {
                 bar: startBar + bar, step: hit.step,
                 scene: scene.name, track: track.name, clip: clip.name,
                 port: track.port, voice: hit.voice, vel: hit.vel,
+              });
+            }
+            continue;
+          }
+          if (clip.kind === 'visual') {
+            // visual cues fossilize as themselves, pattern + mode
+            // named (slice 7): equal compositional material (oz)
+            for (const cue of clip.cues ?? []) {
+              events.push({
+                bar: startBar + bar, step: cue.step,
+                scene: scene.name, track: track.name, clip: clip.name,
+                port: track.port, vel: cue.value,
+                pattern: clip.visual?.pattern, mode: clip.mode,
+              });
+            }
+            if (clip.mode === 'accompanying' && !(clip.cues ?? []).length) {
+              events.push({
+                bar: startBar + bar, step: 0,
+                scene: scene.name, track: track.name, clip: clip.name,
+                port: track.port, vel: 0.7,
+                pattern: clip.visual?.pattern, mode: clip.mode,
               });
             }
             continue;

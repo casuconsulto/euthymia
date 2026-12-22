@@ -6,6 +6,7 @@
 // (indexeddb/localstorage) is the web shell's thin job.
 import { makeCompanion } from './drums.mjs';
 import { ensurePiano } from './piano.mjs';
+import { ensureVisual } from './visual.mjs';
 
 export const BOX_VERSION = 1;
 // honest url budget: beyond this many fragment chars some browsers/
@@ -90,6 +91,8 @@ export function deserializeBox(payload) {
   // a pre-piano box gains the gadget (slice 5): default scale state,
   // empty keys track per scene; existing piano state rides as data
   ensurePiano(project);
+  // a pre-visual box gains the last founding gadget (slice 7)
+  ensureVisual(project);
   return {
     kind: 'euthymia-box',
     version: BOX_VERSION,

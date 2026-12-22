@@ -11,6 +11,7 @@ export const VIEWS = [
   { id: 'seq', glyph: '▦', label: 'seq' },
   { id: 'drums', glyph: '◍', label: 'drums' },
   { id: 'piano', glyph: '♩', label: 'piano' },
+  { id: 'visual', glyph: '◐', label: 'visual' },
   { id: 'dsl', glyph: '{ }', label: 'dsl' },
 ];
 const indexOf = (view) => VIEWS.findIndex((v) => v.id === view);

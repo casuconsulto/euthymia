@@ -9,10 +9,12 @@ import {
 
 test('compartments have one order; swipe wraps; unknown falls home', () => {
   assert.deepEqual(VIEWS.map((v) => v.id),
-    ['grid', 'xy', 'seq', 'drums', 'piano', 'dsl']);
+    ['grid', 'xy', 'seq', 'drums', 'piano', 'visual', 'dsl']);
   assert.equal(nextView('grid'), 'xy');
   assert.equal(nextView('dsl'), 'grid'); // wraps: the box is round
   assert.equal(prevView('grid'), 'dsl');
+  assert.equal(nextView('piano'), 'visual');
+  assert.equal(nextView('visual'), 'dsl');
   assert.equal(prevView('piano'), 'drums');
   assert.equal(nextView('nope'), 'grid');
   assert.equal(prevView(undefined), 'grid');
