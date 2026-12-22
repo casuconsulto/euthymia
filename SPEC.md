@@ -964,3 +964,94 @@ questions for oz's friction report: navigation vs controls vs
 state legibility — which was actually fighting him; do dock labels
 break the found-box fiction or just make doors findable; is one
 global arm right, or per-gadget arm with global readout?
+
+## 21. slice 7 build record (2026-12-21): the visual toy
+
+oz said go 2026-12-21 ~19:49 cst. the last founding gadget; the
+compartment named shut since slice 6 opens. oz's binding decisions
+built: specifically visual toy producing visuals, audio-reactive
+and programmatic, sound driving visuals driving sound, visuals
+sequencable, visuals BOTH equal compositional material and
+performance accompaniment ("both", 2026-12-13), performative
+recordable but recording not the intent, scene grid home with
+timeline capture, shapes over labels on the front panel with exact
+names back-panel/dsl.
+
+built — tacitus proposals labeled where they are proposals:
+
+- `src/visual.mjs` (pure, node-tested): four founding patterns
+  (rings/lattice/bloom/shards, shape-distinct so identity never
+  rides on color alone — oz is protanomalous); visual clip as plain
+  data on a visual-port track, mode authored|accompanying as a
+  property of the clip (section 8 gloss); authored = pattern/seed/
+  params (density/spin/spread/react) + 16-step cue lane (sequenced
+  intensity with provenance), audio reactivity scaled by react;
+  accompanying = params generated from the music (analyser bands +
+  musical state read from the score: voices, pitch, step), cues
+  standing down; fossilize accompaniment into authored cues with
+  provenance (gloss); gesture capture records parameter results +
+  provenance + binding snapshot, never coordinates, thinned;
+  frame plan as bounded seeded draw ops (≤220, deterministic per
+  seed, alpha bounded) the canvas executes; brightness cap 0.8 +
+  slew 1.4/s (black-to-cap >0.5s, no strobe by construction);
+  visual→sound translator (brightness/motion/centroid from the
+  frame plan, no pixel readback → shared filter cutoff/resonance,
+  one-pole damping, slew-limited, hard-bounded, off by default);
+  xy binding x density · y spin; pre-visual boxes gain the gadget
+  on load, alpha authored with seed cues, beta accompanying.
+- substrate: visual cues project to steps for scene minis
+  (accompanying projects its beat pulse); captureTimeline
+  fossilizes cues with pattern + mode named.
+- web face: ◐ joins the thumb dock (seven doors; recorder the one
+  named shut compartment — the brought tools stay shut), canvas 2d
+  stage (chosen over webgl for phone perf; audio priority,
+  adaptive resolution then frame dropping), analyser tap on
+  master, pattern glyphs ○▦✿△ with no front-panel names, cue lane
+  (tap toggle, drag intensity, playhead), touch bend surface
+  (ephemeral springs back; playing + armed records), back panel
+  one grammar (readout pattern·mode·seed, mode toggle,
+  record/quantize mirrors of the one arm, visual→sound toggle,
+  fossilize when accompanying, clear cues), seed + param sliders
+  behind an expandable, visual mini row in scene cards (dots where
+  audio minis are bars), xy target gains visual, desktop ≥900px
+  widens the box (880px, 16-wide cue lane) instead of zooming the
+  phone. scheduler skips visual tracks (seen, not scheduled).
+- dsl: `clip <name> mode <authored|accompanying> visual pattern
+  <p> seed <n> density <f> spin <f> spread <f> react <f>` + `cue`
+  and `vparam` lines round-trip byte-identical; bacchus declaration
+  0.4 (keywords visual/cue/vparam, patterns + visual-params
+  catalogs), regenerated, drift check green. visual state rides
+  the slice-4 envelope and share links; translator toggle persists
+  in ui state.
+
+proof level: node --test 82/82 (64 + 18 visual). headless chromium
+route opened this slice (playwright-core + local chrome): 390×844
+touch + 1280×900 desktop proof against the real face, 23/23 checks,
+zero console/page errors — dock seven doors, only recorder shut,
+no horizontal overflow at 390 (scrollWidth 390), pattern shapes
+without names, back panel naming, frames drawing while playing,
+pattern/cue taps landing in the clip, gesture recording density
+0.8/spin 0.75 with visual-touch provenance and no coordinates,
+translator armed with bounded cutoff, accompanying → fossilize →
+16 authored cues, beta accompanying launched with its scene, dsl
+visual/cue/vparam lines present, xy visual target bending density,
+save + reload keeping pattern and translator state, desktop 880px
+box with 16-column cue lane. screenshots at both widths inspected
+(390: shards field, cue dots sized by intensity, dock fits;
+desktop: rings field, wider stage). preview deploy via driver,
+token-verified live at euthymia.preview.casuconsulto.click, pill
+stays; canonical reserved, prod flip oz's, nothing prod. owed
+device check: oz's phone for canvas feel, gesture bend, translator
+audibility, brightness comfort, and whether four patterns is a
+canon or a starter set.
+
+honest gaps: translator reads computed frame features, not pixels
+(deliberate — no readback stall; a pixel-reading sonifier is a
+later translator); one visual track per scene, no layering/stacking
+of visual clips; accompanying fossilize samples the score, not the
+analyser, so a fossil of a live take approximates it; no video/
+image export; pattern params are four sliders, not a shader face
+(desktop authoring, later). the founding box is complete — every
+found gadget exists; the brought tools (field recorder, notepad)
+remain shut compartments. next slice candidates: notepad anchors,
+field recorder, program-layer variables/conditionals.

@@ -9,7 +9,7 @@ euthymia is supposed to be the human default affect, and that default
 should be curiosity and intrigue. most software defaults to a settings
 screen. this one defaults to poking the gadget to see what it does.
 
-## status: slice 6 built (interface pass) on slices 1-5
+## status: slice 7 built (visual toy) on slices 1-6
 
 design capture is [SPEC.md](SPEC.md), with oz's decisions, tacitus's
 proposals, and open questions attributed separately. slice 1 was oz's
@@ -134,12 +134,42 @@ face as one shell, three bands — audit first in docs/slice-6.md:
   named not-yet compartments, aria/focus/contrast floor. no
   function removed; tempo becomes changeable (addition, named).
 
-no visual gadget, no recorder/notepad, no field guides yet.
+slice 7 (oz said go 2026-12-21 ~19:49 cst) opens the last founding
+compartment — the visual toy:
+
+- `src/visual.mjs` — pure visual logic: four shape-distinct founding
+  patterns (rings/lattice/bloom/shards; identity by shape, never
+  color alone), visual clips as equal compositional material on a
+  visual-port track (authored = pattern/seed/params + 16-step cue
+  lane, sequencable; accompanying = params generated from the music
+  — oz's "both"), gesture capture as parameter results + provenance
+  (never coordinates), fossilize accompaniment into authored cues
+  (tacitus gloss), frame plan as bounded seeded draw ops,
+  brightness cap + slew (no strobe by construction), visual→sound
+  translator (brightness/motion/centroid → shared filter, damped,
+  slew-limited, bounded), analyser features + musical state from
+  the score, xy binding (x density · y spin), pre-visual boxes gain
+  the gadget on load (alpha authored, beta accompanying).
+- web face: ◐ compartment joins the thumb dock (seven doors;
+  recorder the one named shut compartment), canvas 2d stage
+  (audio priority — resolution/frames drop first), pattern shapes
+  with no front-panel names, cue lane, touch bend surface
+  (ephemeral unless playing + armed), back panel names
+  pattern/mode/seed with mode + record/quantize mirrors +
+  visual→sound toggle + fossilize + clear, seed/param sliders
+  behind an expandable. visual mini row (dots, not bars) in scene
+  cards; cues fossilize into the timeline with pattern + mode.
+- dsl vocabulary grew (`visual`/`cue`/`vparam`, patterns +
+  visual-params catalogs) in the bacchus declaration (0.4);
+  generated artifacts regenerated, drift green.
+
+no recorder/notepad, no field guides yet. the founding box is
+complete; the brought tools remain shut.
 
 ## running
 
 ```sh
-npm test          # node --test, 64 tests
+npm test          # node --test, 82 tests
 python3 -m http.server 8931   # then open localhost:8931 (the face)
 npm run proof     # writes proof.wav, prints scheduled events
 npm run regen     # regenerate bacchus artifacts (needs go + bacchus-nauer)
@@ -157,4 +187,5 @@ feature lists and test-case mapping: [docs/slice-1.md](docs/slice-1.md),
 [docs/slice-3.md](docs/slice-3.md),
 [docs/slice-4.md](docs/slice-4.md),
 [docs/slice-5.md](docs/slice-5.md),
-[docs/slice-6.md](docs/slice-6.md).
+[docs/slice-6.md](docs/slice-6.md),
+[docs/slice-7.md](docs/slice-7.md).
