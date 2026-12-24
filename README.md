@@ -14,9 +14,8 @@ labels or numbers; the names live on the back panel for when you
 want them.
 
 it runs entirely in the browser (web audio, no server, no accounts,
-nothing uploaded) and is currently preview-only at
-euthymia.preview.casuconsulto.click (preview = the staging copy of
-the maintainer's site estate; there is no prod release yet).
+nothing uploaded) and is live at euthymia.casuconsulto.click
+(preview staging copy: euthymia.preview.casuconsulto.click).
 
 ## what's in the box
 
